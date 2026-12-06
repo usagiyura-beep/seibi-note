@@ -9,8 +9,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapidKeys, sendPush } from "./push.js";
 import REF from "../seed/ref.json";
+import BUILD from "./build.json";
 
-const VERSION = "2026-12-07.2";
+const VERSION = "2026-12-07.3";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -39,7 +40,7 @@ export default {
         return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/get?id=" + id));
       }
       if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
-      if (p === "/api/hello") return json({ pass: !!env.APP_PASS, ai: !!env.GEMINI_API_KEY, v: VERSION });
+      if (p === "/api/hello") return json({ pass: !!env.APP_PASS, ai: !!env.GEMINI_API_KEY, v: VERSION, b: BUILD.b });
       if (!(await allowed(req, env, url))) return json({ error: "pass" }, 401);
       if (p === "/api/photo" && req.method === "POST") {
         const d = new Date(), ym = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0");

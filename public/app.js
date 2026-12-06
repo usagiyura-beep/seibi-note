@@ -201,6 +201,43 @@ const pushState = () => !pushOK ? "none" : Notification.permission === "denied" 
 /* 起動のたびに登録をサーバーへ送り直す (サーバー側の登録が消えていても戻るように) */
 signed.then(() => ready).then(async () => { if (pushState() === "on") { try { await pushOn(); } catch {} } });
 
+/* ---------- 新しい版が出たら知らせる ----------
+   ホーム画面アプリは、閉じずに使い続けると古い画面のままになる。そこで、画面に入っている版のしるし (window.SEIBI_B) と
+   サーバーの版のしるし (/api/hello の b) をくらべ、ちがっていたら上に「新しい版に更新する」を出す。
+   しばらく離れていて戻ってきたときで、何も作業していなければ、たずねずに読み込み直す。 */
+const BUILD = window.SEIBI_B || "";
+const SS = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+let hiddenAt = 0, lastCheck = 0, updBar = null;
+const busy = () => !!(window.SEIBI_APP?.busy?.() || document.querySelector("#sheet.on, #seibi-shoot, #seibi-gate") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ""));
+const reloadNow = () => { SS.set("seibi-upd", String(Date.now())); location.reload(); };
+function showUpdate() {
+  if (updBar || !document.body) return;
+  updBar = el("div", { id: "seibi-update", role: "status", style: "position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:40;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:10px;display:grid;grid-template-columns:2fr 1fr;gap:8px;box-shadow:0 6px 24px #0005" },
+    el("button", { type: "button", class: "pri", style: "min-height:64px;font-size:18px", onclick: reloadNow }, "新しい版に更新する"),
+    el("button", { type: "button", style: "min-height:64px", onclick: () => { updBar.remove(); updBar = null; } }, "あとで"));
+  document.body.append(updBar);
+}
+/* 返すのは "new" (新しい版がある) / "same" (最新) / "" (確かめられなかった) */
+async function checkUpdate(auto, force) {
+  if (!BUILD) return "";
+  if (!force && Date.now() - lastCheck < 20000) return "";
+  lastCheck = Date.now();
+  let j = null; try { const r = await fetch("/api/hello", { cache: "no-store" }); j = r.ok ? await r.json() : null; } catch {}
+  if (!j?.b) return "";
+  if (j.b === BUILD) return "same";
+  const justDid = Date.now() - (Number(SS.get("seibi-upd")) || 0) < 60000;   // 読み込み直したばかりなら、くり返さない
+  if (auto && !justDid && !busy()) reloadNow(); else showUpdate();
+  return "new";
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) hiddenAt = Date.now(); else checkUpdate(hiddenAt > 0 && Date.now() - hiddenAt > 30000); });
+setInterval(() => { if (!document.hidden) checkUpdate(false); }, 10 * 60000);
+hello.then(info => { if (BUILD && info?.b && info.b !== BUILD) checkUpdate(true, true); });
+function verRow(info) {
+  const msg = el("span", { role: "status" });
+  const b = el("button", { type: "button", class: "ghost", style: "min-height:44px;font-size:14px", onclick: async () => { b.disabled = true; msg.textContent = " 確かめています…"; const r = await checkUpdate(false, true); msg.textContent = r === "same" ? " いまの版が最新です。" : r === "new" ? " 新しい版があります。上の「新しい版に更新する」を押してください。" : " 確かめられませんでした。"; b.disabled = false; } }, "最新か確かめる");
+  return el("div", { class: "time", style: "margin-top:10px" }, "アプリの版: " + (info?.v || "不明") + (BUILD ? " (" + BUILD + ")" : ""), " ", b, msg);
+}
+
 /* ---------- すぐ撮れる画面 (ホーム画面の入口・ウィジェットから開く) ----------
    アドレスが /shoot か ?do=shoot のとき、開いたらすぐカメラを映す。画面を押すたびに1枚撮って、ためていく (ホームの「写真を撮る」と同じ扱い)。
    カメラを映せないときは、押すと端末のカメラが開く大きなボタンに変える。
@@ -319,7 +356,7 @@ function aiRow(info) {
 }
 function panel() {
   const box = el("div", { style: "display:grid;gap:10px;margin-top:8px" }), aiBox = el("div");
-  hello.then(info => aiBox.replaceChildren(aiRow(info)));
+  hello.then(info => aiBox.replaceChildren(aiRow(info), verRow(info)));
   const paint = () => {
     const st = pushState();
     const say = st === "on" ? "通知はオンです。作業の予定時間を1時間過ぎると、この端末に「作業は終わりましたか?」と届きます。"
