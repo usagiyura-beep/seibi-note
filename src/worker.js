@@ -9,7 +9,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapidKeys, sendPush } from "./push.js";
 
-const VERSION = "2026-12-06.2";
+const VERSION = "2026-12-06.3";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -51,6 +51,7 @@ export default {
         return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/del?id=" + id, { method: "POST" }));
       }
       if (p === "/api/ai" && req.method === "POST") return ai(req, env, url);
+      if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
       if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
@@ -92,6 +93,31 @@ async function ai(req, env, url) {
     if (![429, 404, 403, 500, 503].includes(r.status)) break;
   }
   return json({ error: last === 429 ? "rate" : "ai", status: last, detail }, last === 429 ? 429 : 502);
+}
+
+/* 鍵が効いているかを確かめる。モデルの一覧を取り、短い文を1つだけ送ってみる。
+   回数を使いすぎないように、30秒は同じ答えを返す。答えに鍵は含めない (Google の説明文の長い数字も伏せる)。 */
+let CHECK = null, CHECK_AT = 0;
+const why = async r => { const t = await r.text(); let m = t; try { const e = JSON.parse(t).error; m = (e.status ? e.status + ": " : "") + (e.message || ""); } catch {} return m.replace(/\d{6,}/g, "…").replace(/\s+/g, " ").slice(0, 200); };
+async function aiCheck(env) {
+  if (!env.GEMINI_API_KEY) return json({ ok: false, why: "no-key" });
+  if (CHECK && Date.now() - CHECK_AT < 30000) return json(CHECK);
+  const done = o => { CHECK = o; CHECK_AT = Date.now(); return json(o); };
+  const head = { "x-goog-api-key": env.GEMINI_API_KEY };
+  let r;
+  try { r = await fetch((env.GEMINI_BASE || GEM) + "/models?pageSize=1000", { headers: head }); } catch { return json({ ok: false, why: "net" }); }
+  if (!r.ok) return done({ ok: false, why: [400, 401].includes(r.status) ? "key" : r.status === 403 ? "denied" : "ai", step: "list", status: r.status, detail: await why(r) });
+  MODELS = null;
+  const m = await models(env), order = [...new Set([env.GEMINI_MODEL, m.lite[0], m.flash[0], m.lite[1], m.flash[1]].filter(Boolean))];
+  let last = 0, detail = "", model = "";
+  for (const name of order) {
+    model = name;
+    try { r = await fetch((env.GEMINI_BASE || GEM) + "/models/" + name + ":generateContent", { method: "POST", headers: { ...head, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: "「ok」とだけ返してください。" }] }] }) }); } catch { return json({ ok: false, why: "net" }); }
+    if (r.ok) return done({ ok: true, model: name });
+    last = r.status; detail = await why(r);
+    if (![429, 404, 403, 500, 503].includes(last)) break;
+  }
+  return done({ ok: false, why: last === 429 ? "rate" : last === 403 ? "denied" : [400, 401].includes(last) ? "key" : "ai", step: "ask", status: last, model, detail });
 }
 
 /* ---------- 保存先 ---------- */

@@ -201,8 +201,31 @@ const pushState = () => !pushOK ? "none" : Notification.permission === "denied" 
 /* 起動のたびに登録をサーバーへ送り直す (サーバー側の登録が消えていても戻るように) */
 signed.then(() => ready).then(async () => { if (pushState() === "on") { try { await pushOn(); } catch {} } });
 
+/* AIの自動仕分けが使えるかを、この画面から確かめる */
+const AI_SAY = {
+  "no-key": "AIのキーがまだ入っていません。写真は手で仕分けます。",
+  key: "AIのキーが正しくないようです。キーをコピーし直して、入れ直してください。",
+  denied: "キーは入っていますが、Google に断られました。Google AI Studio のキーの一覧に「Free tier unavailable」と出ていないか見てください。",
+  rate: "キーは入っていますが、いまは回数の上限に当たっています。1分ほどしてからもう一度押してください。",
+  net: "Google につながりませんでした。少ししてからもう一度押してください。",
+  ai: "キーは入っていますが、AIから答えが返りませんでした。"
+};
+function aiRow(info) {
+  const say = el("div", { class: "time" }, info?.ai ? "AIの自動仕分け: キーが入っています。" : "AIの自動仕分け: " + AI_SAY["no-key"]);
+  const more = el("div", { class: "time", style: "font-size:12px;word-break:break-all" });
+  const b = el("button", { type: "button", onclick: async () => {
+    b.disabled = true; say.textContent = "AIの自動仕分け: 確かめています…"; more.textContent = "";
+    let j = null;
+    try { const r = await api("ai/check"); j = r.ok ? await r.json() : { ok: false, why: r.status === 404 ? "old" : "net" }; } catch { j = { ok: false, why: "net" }; }
+    say.textContent = "AIの自動仕分け: " + (j.ok ? "使えます。" + (info?.ai ? "" : "アプリを開き直すと、自動仕分けが始まります。") : j.why === "old" ? "アプリが古いようです。開き直してからもう一度押してください。" : AI_SAY[j.why] || AI_SAY.ai);
+    more.textContent = j.ok ? "使うAI: " + j.model : j.status ? "くわしく: " + j.status + (j.model ? " " + j.model : "") + (j.detail ? " " + j.detail : "") : "";
+    b.disabled = false;
+  } }, "AIを確かめる");
+  return el("div", { style: "display:grid;gap:8px" }, say, el("div", { class: "row" }, b), more);
+}
 function panel() {
-  const box = el("div", { style: "display:grid;gap:10px;margin-top:8px" });
+  const box = el("div", { style: "display:grid;gap:10px;margin-top:8px" }), aiBox = el("div");
+  hello.then(info => aiBox.replaceChildren(aiRow(info)));
   const paint = () => {
     const st = pushState();
     const say = st === "on" ? "通知はオンです。作業の予定時間を1時間過ぎると、この端末に「作業は終わりましたか?」と届きます。"
@@ -221,7 +244,7 @@ function panel() {
       note].filter(Boolean));
   };
   paint();
-  return el("div", null, el("h2", null, "このアプリ"), box);
+  return el("div", null, el("h2", null, "このアプリ"), box, el("div", { style: "margin-top:14px;padding-top:12px;border-top:1px solid var(--line, #8884)" }, aiBox));
 }
 /* 作業を始めたときに、通知がまだなら下に小さく案内を出す (押したときだけ許可を聞く) */
 function nudge() {
