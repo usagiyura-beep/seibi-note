@@ -9,5 +9,7 @@
   // 保存先 (データと写真)。SQLite 付きの Durable Object。無料プランで使える。
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Cloudflare の画面で入れた値 (合言葉や AI のキー) を、公開し直しても消さない。
+  "keep_vars": true,
   "observability": { "enabled": true }
 }

@@ -129,15 +129,16 @@ function gate(info, why) {
   const msg = el("div", { role: "alert", style: "color:var(--red);font-weight:700;min-height:1.5em" }, why || "");
   const go = el("button", { type: "submit", class: "pri", style: "min-height:76px;font-size:23px;font-weight:900;border-radius:16px" }, "この名前で始める");
   const lab = (t, i) => el("label", { style: "display:grid;gap:6px;font-size:15px;font-weight:700" }, t, i);
+  const needPass = !!info?.pass && !key;   // 合言葉をもう覚えている端末 (名前を変えるだけのとき) には聞かない
   let same = "";
   const form = el("form", { style: "width:min(100%,440px);display:grid;gap:16px", onsubmit: async e => {
     e.preventDefault(); if (go.disabled) return;
     const nm = norm(name.value).slice(0, 20);
     if (!nm) { msg.textContent = "名前を入れてください。"; return; }
-    if (info?.pass && !norm(pass.value)) { msg.textContent = "合言葉を入れてください。"; return; }
+    if (needPass && !norm(pass.value)) { msg.textContent = "合言葉を入れてください。"; return; }
     go.disabled = true; msg.textContent = "確かめています…";
     try {
-      key = info?.pass ? await sha(norm(pass.value)) : "";
+      if (needPass) key = await sha(norm(pass.value)); else if (!info?.pass) key = "";
       await pull(true);
       const id = encodeURIComponent(norm(nm).toLowerCase()), known = col("accts").get(id);
       if (known && same !== nm && acct?.name !== nm) { same = nm; msg.textContent = "「" + nm + "」さんはすでに登録されています。本人ならもう一度押してください。別の人なら、名前を変えてください (例: 田中2年)。"; go.textContent = "本人です。この名前で入る"; go.disabled = false; return; }
@@ -148,16 +149,18 @@ function gate(info, why) {
       location.reload();
     } catch (err) {
       go.disabled = false;
+      if (err?.code === "pass" && !needPass) { key = ""; LS.del("seibi-key"); box.remove(); gate({ ...(info || {}), pass: true }, "合言葉が変わりました。新しい合言葉を入れてください。"); return; }
+      if (err?.code === "pass") key = "";
       msg.textContent = err?.code === "pass" ? "合言葉がちがいます。もう一度入れてください。" : "つながりませんでした。電波のよい場所で、もう一度押してください。";
     }
   } },
     el("h1", { style: "margin:0;font-size:30px;font-weight:900;display:block" }, "整備ノート"),
     el("p", { style: "margin:0;font-size:16px;line-height:1.7" }, "はじめに、あなたの名前を入れてください。だれが作業したか、だれが写真を送ったかの区別に使います。"),
-    lab("あなたの名前", name), info?.pass ? lab("部の合言葉", pass) : null, msg, go,
+    lab("あなたの名前", name), needPass ? lab("部の合言葉", pass) : null, msg, go,
     el("p", { style: "margin:0;font-size:13px;color:var(--mute);line-height:1.6" }, "名前はこの端末に覚えます。別の端末でも、同じ名前を入れると同じ人として扱います。"));
   name.addEventListener("input", () => { if (same) { same = ""; go.textContent = "この名前で始める"; msg.textContent = ""; } });
   const box = el("div", { id: "seibi-gate", style: "position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;overflow:auto" }, form);
-  const mount = () => { document.body.append(box); (acct?.name && info?.pass ? pass : name).focus(); };
+  const mount = () => { document.body.append(box); (acct?.name && needPass ? pass : name).focus(); };
   if (document.body) mount(); else addEventListener("DOMContentLoaded", mount);
 }
 (async () => {

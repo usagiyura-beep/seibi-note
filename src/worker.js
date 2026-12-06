@@ -9,7 +9,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapidKeys, sendPush } from "./push.js";
 
-const VERSION = "2026-12-06.1";
+const VERSION = "2026-12-06.2";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -126,8 +126,8 @@ export class Room extends DurableObject {
     if (p === "/api/sync") return json(this.sync(Number(url.searchParams.get("since")) || 0, url.searchParams.get("epoch") || ""));
     if (p === "/api/export") return json(this.sync(0, ""));
     if (p === "/api/write" && req.method === "POST") {
-      const r = this.write(await req.json());
-      await this.plan();
+      const b = await req.json(), r = this.write(b);
+      if ((b?.ops || []).some(o => String(o?.path || "").startsWith("jobs/"))) await this.plan();
       return json(r);
     }
     if (p === "/photo/put") {
@@ -149,7 +149,8 @@ export class Room extends DurableObject {
     if (p === "/api/push/sub" && req.method === "POST") {
       const b = await req.json(), s = b.sub || {};
       if (b.off) { this.sql.exec("DELETE FROM subs WHERE endpoint = ?", String(b.off)); return json({ ok: true }); }
-      if (!/^https:\/\//.test(s.endpoint || "") || !s.keys?.p256dh || !s.keys?.auth) return json({ error: "sub" }, 400);
+      const okUrl = /^https:\/\//.test(s.endpoint || "") || (this.env.DEV_HTTP_PUSH === "1" && /^http:\/\/127\.0\.0\.1:/.test(s.endpoint || ""));   // DEV_HTTP_PUSH は手元の確認用
+      if (!okUrl || !s.keys?.p256dh || !s.keys?.auth) return json({ error: "sub" }, 400);
       this.sql.exec("INSERT INTO subs(endpoint,p256dh,auth,who,job,at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, who=excluded.who, job=excluded.job, at=excluded.at",
         s.endpoint, s.keys.p256dh, s.keys.auth, String(b.who || "").slice(0, 40), String(b.job || "").slice(0, 60), Date.now());
       await this.plan();
@@ -208,21 +209,24 @@ export class Room extends DurableObject {
 
   /* ---------- 終え忘れの確認の通知 ----------
      画面と同じ決まり: 予定時間を1時間過ぎたら「作業は終わりましたか」。「いまも作業している」と答えたら、予定時間ぶん (短くても10分) 待ってもう一度。
+     答えがないあいだは1時間ごとにもう一度送る。ただし、答えがないまま5回送ったら止める (夜通し鳴り続けないように)。
      予定時間は、画面が計算して知らせてくる値 (過去の同じ作業の平均、なければAIの予想)。なければ1時間として数える。
      通知は、その作業に入っている端末 (subs.job) にだけ送る。次に送る時刻に目覚まし (alarm) をかける。 */
   jobs() {
-    return this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'jobs/%' AND data IS NOT NULL").toArray()
-      .map(r => { try { return { id: r.path.slice(5), ...JSON.parse(r.data) }; } catch { return null; } }).filter(j => j && !j.end && !j.pause);
+    let rows;
+    try { rows = this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'jobs/%' AND data IS NOT NULL AND json_extract(data,'$.end') IS NULL AND json_extract(data,'$.pause') IS NULL").toArray(); }
+    catch { rows = this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'jobs/%' AND data IS NOT NULL").toArray(); }
+    return rows.map(r => { try { return { id: r.path.slice(5), ...JSON.parse(r.data) }; } catch { return null; } }).filter(j => j && !j.end && !j.pause && j.start);
   }
+  sent(j) { let s = null; try { s = JSON.parse(this.kv("sent:" + j.id) || "null"); } catch {} return s && s.ask === (j.ask || 0) ? s : { t: 0, n: 0, ask: j.ask || 0 }; }
   due(j) {
     const plan = Math.max(0, Number(this.kv("plan:" + j.id)) || Number(j.guide?.min) || 0), wait = Math.max(10, plan || 60) * 6e4;
-    const first = j.ask ? j.ask + wait : (j.res || j.start) + (plan || 60) * 6e4 + 36e5;
-    const sent = Number(this.kv("sent:" + j.id)) || 0;
-    return sent >= first ? sent + Math.max(wait, 6e5) : first;   // 答えがないあいだは、同じ間隔でもう一度
+    const first = j.ask ? j.ask + wait : (j.res || j.start) + (plan || 60) * 6e4 + 36e5, s = this.sent(j);
+    return s.n >= 5 ? Infinity : s.t >= first ? s.t + 36e5 : first;
   }
   async plan() {
     const have = new Set(this.sql.exec("SELECT DISTINCT job FROM subs WHERE job <> ''").toArray().map(r => r.job));
-    const times = this.jobs().filter(j => have.has(j.id)).map(j => this.due(j));
+    const times = this.jobs().filter(j => have.has(j.id)).map(j => this.due(j)).filter(t => t < Infinity);
     if (!times.length) { await this.ctx.storage.deleteAlarm(); return; }
     await this.ctx.storage.setAlarm(Math.max(Date.now() + 5000, Math.min(...times)));
   }
@@ -232,7 +236,8 @@ export class Room extends DurableObject {
       if (this.due(j) > now + 30000) continue;
       const subs = this.sql.exec("SELECT * FROM subs WHERE job = ?", j.id).toArray();
       if (!subs.length) continue;
-      this.kv("sent:" + j.id, String(now));
+      const s = this.sent(j);
+      this.kv("sent:" + j.id, JSON.stringify({ t: now, n: s.n + 1, ask: j.ask || 0 }));
       const msg = { title: "作業は終わりましたか?", body: "「" + String(j.work || "作業").slice(0, 40) + "」が予定の時間を過ぎています。開いて、終了か続行かを選んでください。", tag: "ask-" + j.id, url: "/#top" };
       await Promise.all(subs.map(s => this.push(s, msg, origin)));
     }
