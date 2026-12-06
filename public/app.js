@@ -1,0 +1,250 @@
+/* 整備ノート アプリ版の土台。
+   画面 (index.html) は claude.ai のデモと同じもので、データの保存・写真置き場・AI・使う人の区別を claude.use("db" など) で受け取る作りになっている。
+   このファイルは、その4つの部品をこのアプリのサーバー (/api/...) で用意する。あわせて、最初に名前を入れる画面、ホーム画面アプリの登録、通知の登録を受け持つ。 */
+(() => {
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+const norm = s => String(s || "").normalize("NFKC").trim();
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "value") e.value = v; else e.setAttribute(k, v === true ? "" : v); } for (const c of kids.flat(3)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); } return e; };
+
+let acct = null; try { acct = JSON.parse(LS.get("seibi-acct") || "null"); } catch {}
+if (!acct?.id || !acct?.name) acct = null;
+let key = LS.get("seibi-key") || "";
+const api = (path, opt = {}) => fetch("/api/" + path, { ...opt, headers: { ...(opt.headers || {}), "x-seibi-key": key } });
+const post = (path, body) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const hello = fetch("/api/hello").then(r => r.ok ? r.json() : null).catch(() => null);
+
+/* ---------- データ (db の代わり) ----------
+   全件を手元に持ち、変更はサーバーから WebSocket で届く。届かなかったぶんは rev (通し番号) の差で取り直す。 */
+const cid = Math.random().toString(36).slice(2), cols = new Map(), subs = new Map(), dirty = new Set();
+let rev = 0, epoch = "", pulling = null, ws = null, flushT = 0, first = false, firstOk, firstNo;
+const ready = new Promise((ok, no) => { firstOk = ok; firstNo = no; });
+ready.catch(() => {});
+const col = n => cols.get(n) || cols.set(n, new Map()).get(n);
+const split = p => { const i = p.indexOf("/"); return [p.slice(0, i), p.slice(i + 1)]; };
+const notify = n => { dirty.add(n); if (flushT) return; flushT = setTimeout(() => { flushT = 0; const d = [...dirty]; dirty.clear(); for (const k of d) for (const f of [...(subs.get(k) || [])]) { try { f(); } catch (e) { console.error(e); } } }, 0); };
+const put = (path, data) => { const [n, id] = split(path); if (data === null || data === undefined) col(n).delete(id); else col(n).set(id, data); notify(n); };
+function pull(full) {
+  if (pulling) return pulling;
+  pulling = (async () => {
+    try {
+      const r = await api("sync?since=" + (full ? 0 : rev) + "&epoch=" + encodeURIComponent(epoch));
+      if (r.status === 401) throw Object.assign(new Error("pass"), { code: "pass" });
+      if (!r.ok) throw new Error("sync " + r.status);
+      const j = await r.json();
+      if (j.full) for (const [n, m] of cols) { m.clear(); notify(n); }
+      for (const d of j.docs) put(d.path, d.data);
+      rev = j.rev; epoch = j.epoch;
+      if (!first) { first = true; firstOk(); }
+    } finally { pulling = null; }
+  })();
+  return pulling;
+}
+const later = full => { pull(full).catch(() => {}); };
+function connect() {
+  if (ws || !first) return;
+  let s; try { s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/ws?k=" + key); } catch { setTimeout(connect, 5000); return; }
+  ws = s; let alive = Date.now(), beat = 0;
+  s.onopen = () => { alive = Date.now(); beat = setInterval(() => { if (Date.now() - alive > 70000) { try { s.close(); } catch {} return; } try { s.send("ping"); } catch {} }, 25000); };
+  s.onmessage = e => {
+    alive = Date.now(); if (e.data === "pong") return;
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === "hello") { if (m.epoch !== epoch) later(true); else if (m.rev !== rev) later(); return; }
+    if (m.t !== "ops") return;
+    if (m.epoch !== epoch) { later(true); return; }
+    if (m.rev <= rev) return;
+    if (m.prev !== rev) { later(); return; }
+    if (m.cid !== cid) for (const o of m.ops) put(o.path, o.data);
+    rev = m.rev;
+  };
+  const end = () => { if (ws !== s) return; ws = null; clearInterval(beat); setTimeout(connect, document.hidden ? 20000 : 3000); };
+  s.onclose = end; s.onerror = () => { try { s.close(); } catch {} };
+}
+/* つながりが切れているあいだの保険: 見えているときは15秒ごとに差分を取りに行く。画面に戻ったときもすぐ取り直す */
+setInterval(() => { if (first && !document.hidden && (!ws || ws.readyState !== 1)) { later(); connect(); } }, 15000);
+document.addEventListener("visibilitychange", () => { if (first && !document.hidden) { later(); connect(); } });
+addEventListener("online", () => { if (first) { later(); connect(); } });
+
+const send = async (op, path, data) => {
+  await ready;
+  const [n, id] = split(path), had = col(n).has(id), before = col(n).get(id);
+  if (op === "update" && !had) throw Object.assign(new Error("not-found"), { code: "not-found" });
+  put(path, op === "delete" ? null : op === "update" ? { ...before, ...data } : data);
+  let r = null; try { r = await post("write", { cid, ops: [{ op, path, data }] }); } catch {}
+  if (!r || !r.ok) { put(path, had ? before : null); later(); throw new Error("write " + (r ? r.status : "offline")); }
+  const j = await r.json();
+  if (j.epoch !== epoch) later(true); else if (j.rev > rev) { if (j.prev === rev) rev = j.rev; else later(); }
+};
+const snap = (n, q) => {
+  let d = [...col(n)].map(([id, v]) => ({ id, data: () => JSON.parse(JSON.stringify(v)), v }));
+  if (q.o) d = d.filter(x => x.v[q.o] !== undefined).sort((a, b) => { const x = a.v[q.o], y = b.v[q.o]; return x < y ? -1 : x > y ? 1 : 0; });
+  return { docs: d, size: d.length, metadata: { fromCache: false } };
+};
+const query = (n, q = {}) => ({
+  orderBy: f => query(n, { ...q, o: f }), limit: () => query(n, q), doc: id => doc(n + "/" + id),
+  get: async () => { await ready; return snap(n, q); },
+  onSnapshot: (cb, err) => { const run = () => cb(snap(n, q)); ready.then(() => { (subs.get(n) || subs.set(n, new Set()).get(n)).add(run); run(); }, err); return () => subs.get(n)?.delete(run); }
+});
+const doc = path => ({ set: d => send("set", path, d), update: d => send("update", path, d), delete: () => send("delete", path),
+  get: async () => { await ready; const [n, id] = split(path), v = col(n).get(id); return { id, exists: v !== undefined, data: () => v === undefined ? undefined : JSON.parse(JSON.stringify(v)) }; } });
+const db = { doc, collection: n => query(n) };
+
+/* ---------- 写真置き場 (assets の代わり) ---------- */
+const assets = {
+  upload: async blob => { const r = await api("photo", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob }); if (!r.ok) throw new Error("photo " + r.status); return r.json(); },
+  delete: async id => { await api("photo/" + encodeURIComponent(id), { method: "DELETE" }); }
+};
+
+/* ---------- AI (sample の代わり)。サーバーが Gemini に取り次ぐ ---------- */
+const b64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = () => no(fr.error); fr.readAsDataURL(blob); });
+const parse = t => { try { return JSON.parse(t); } catch {} const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch {} } return {}; };
+const sample = {
+  limits: async () => ({ images: true }),
+  json: async (prompt, opt = {}) => {
+    const parts = [{ text: String(prompt) }];
+    for (const im of opt.images || []) parts.push({ inlineData: { mimeType: im.type || "image/jpeg", data: await b64(im) } });
+    const body = JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } });
+    let r;
+    for (let i = 0; i < 3; i++) {
+      r = await api("ai?tier=" + (opt.modelTier === "quick" ? "quick" : "default"), { method: "POST", headers: { "content-type": "application/json" }, body });
+      if (r.status !== 429 && r.status !== 503) break;
+      if (i < 2) await wait(5000 * (i + 1));
+    }
+    if (r.status === 429) throw Object.assign(new Error("rate"), { code: "rate_limited" });
+    if (!r.ok) throw Object.assign(new Error("ai " + r.status), { code: "ai_failed" });
+    const j = await r.json();
+    const out = parse((j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join(""));
+    return out && typeof out === "object" && !Array.isArray(out) ? out : {};
+  }
+};
+
+/* ---------- 最初の画面: 名前 (と合言葉) を入れる ----------
+   名前は人の区別に使うだけ。同じ名前を別の端末で入れると、同じ人として扱う。 */
+const acctId = name => "n:" + norm(name).toLowerCase();
+let signed, signedOk; signed = new Promise(ok => { signedOk = ok; });
+function gate(info, why) {
+  const name = el("input", { type: "text", maxlength: 20, placeholder: "例: 田中", autocomplete: "nickname", value: acct?.name || "", style: "min-height:60px;font-size:20px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);width:100%;box-sizing:border-box" });
+  const pass = el("input", { type: "text", maxlength: 60, autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "部で決めた合言葉", style: "min-height:60px;font-size:20px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);width:100%;box-sizing:border-box" });
+  const msg = el("div", { role: "alert", style: "color:var(--red);font-weight:700;min-height:1.5em" }, why || "");
+  const go = el("button", { type: "submit", class: "pri", style: "min-height:76px;font-size:23px;font-weight:900;border-radius:16px" }, "この名前で始める");
+  const lab = (t, i) => el("label", { style: "display:grid;gap:6px;font-size:15px;font-weight:700" }, t, i);
+  let same = "";
+  const form = el("form", { style: "width:min(100%,440px);display:grid;gap:16px", onsubmit: async e => {
+    e.preventDefault(); if (go.disabled) return;
+    const nm = norm(name.value).slice(0, 20);
+    if (!nm) { msg.textContent = "名前を入れてください。"; return; }
+    if (info?.pass && !norm(pass.value)) { msg.textContent = "合言葉を入れてください。"; return; }
+    go.disabled = true; msg.textContent = "確かめています…";
+    try {
+      key = info?.pass ? await sha(norm(pass.value)) : "";
+      await pull(true);
+      const id = encodeURIComponent(norm(nm).toLowerCase()), known = col("accts").get(id);
+      if (known && same !== nm && acct?.name !== nm) { same = nm; msg.textContent = "「" + nm + "」さんはすでに登録されています。本人ならもう一度押してください。別の人なら、名前を変えてください (例: 田中2年)。"; go.textContent = "本人です。この名前で入る"; go.disabled = false; return; }
+      if (!known) { first = true; firstOk(); await send("set", "accts/" + id, { name: nm, at: Date.now() }); }
+      acct = { id: acctId(nm), name: nm };
+      LS.set("seibi-acct", JSON.stringify(acct)); LS.set("seibi-key", key);
+      LS.set("seibi-me", nm); LS.set("seibi-by", nm);
+      location.reload();
+    } catch (err) {
+      go.disabled = false;
+      msg.textContent = err?.code === "pass" ? "合言葉がちがいます。もう一度入れてください。" : "つながりませんでした。電波のよい場所で、もう一度押してください。";
+    }
+  } },
+    el("h1", { style: "margin:0;font-size:30px;font-weight:900;display:block" }, "整備ノート"),
+    el("p", { style: "margin:0;font-size:16px;line-height:1.7" }, "はじめに、あなたの名前を入れてください。だれが作業したか、だれが写真を送ったかの区別に使います。"),
+    lab("あなたの名前", name), info?.pass ? lab("部の合言葉", pass) : null, msg, go,
+    el("p", { style: "margin:0;font-size:13px;color:var(--mute);line-height:1.6" }, "名前はこの端末に覚えます。別の端末でも、同じ名前を入れると同じ人として扱います。"));
+  name.addEventListener("input", () => { if (same) { same = ""; go.textContent = "この名前で始める"; msg.textContent = ""; } });
+  const box = el("div", { id: "seibi-gate", style: "position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;overflow:auto" }, form);
+  const mount = () => { document.body.append(box); (acct?.name && info?.pass ? pass : name).focus(); };
+  if (document.body) mount(); else addEventListener("DOMContentLoaded", mount);
+}
+(async () => {
+  const info = await hello;
+  if (acct && (key || info?.pass === false || !info)) {
+    signedOk(info);
+    for (let i = 0; !first; i++) {   // 最初の読み込み。つながるまで間を空けてくり返す
+      try { await pull(true); } catch (e) { if (e?.code === "pass") { LS.del("seibi-key"); key = ""; gate(info || { pass: true }, "合言葉が変わりました。新しい合言葉を入れてください。"); return; } await wait(Math.min(15000, 2000 * (i + 1))); }
+    }
+    connect();
+  } else gate(info || { pass: false }, info ? "" : "");
+})();
+
+/* ---------- 通知 (終え忘れの確認) ---------- */
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+let job = { id: "", plan: 0 }, endpoint = LS.get("seibi-push") || "";
+async function pushOn() {
+  if (!pushOK) return "none";
+  if ((await Notification.requestPermission()) !== "granted") return "denied";
+  const reg = await navigator.serviceWorker.ready, vk = (await (await api("push/key")).json()).key;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) { const cur = sub.options?.applicationServerKey; if (cur && btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== vk) { await sub.unsubscribe(); sub = null; } }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(vk) });
+  const r = await post("push/sub", { sub: sub.toJSON(), who: acct?.name || "", job: job.id });
+  if (!r.ok) throw new Error("sub " + r.status);
+  endpoint = sub.endpoint; LS.set("seibi-push", endpoint);
+  if (job.id) post("push/job", { endpoint, job: job.id, who: acct?.name || "", plan: job.plan }).catch(() => {});
+  return "on";
+}
+async function pushOff() {
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { await post("push/sub", { off: sub.endpoint }); await sub.unsubscribe(); } } catch {}
+  endpoint = ""; LS.del("seibi-push");
+}
+const pushState = () => !pushOK ? "none" : Notification.permission === "denied" ? "denied" : Notification.permission === "granted" && endpoint ? "on" : "off";
+/* 起動のたびに登録をサーバーへ送り直す (サーバー側の登録が消えていても戻るように) */
+signed.then(() => ready).then(async () => { if (pushState() === "on") { try { await pushOn(); } catch {} } });
+
+function panel() {
+  const box = el("div", { style: "display:grid;gap:10px;margin-top:8px" });
+  const paint = () => {
+    const st = pushState();
+    const say = st === "on" ? "通知はオンです。作業の予定時間を1時間過ぎると、この端末に「作業は終わりましたか?」と届きます。"
+      : st === "denied" ? "通知がこの端末の設定で止められています。端末の設定で、このアプリの通知を許可してください。"
+      : st === "none" ? (ios && !standalone ? "iPhone は、共有から「ホーム画面に追加」して、ホーム画面のアイコンから開くと通知を使えます (iOS 16.4 以降)。" : "この端末やブラウザでは通知を使えません。開いているあいだの確認は、これまでどおり画面に出ます。")
+      : "通知をオンにすると、アプリを閉じていても、終え忘れの確認が届きます。";
+    const note = el("div", { class: "draft", role: "status" });
+    const act = f => async e => { const b = e.currentTarget; b.disabled = true; try { await f(); } catch { note.textContent = "うまくいきませんでした。電波のよい場所でもう一度押してください。"; } b.disabled = false; if (!note.textContent) paint(); };
+    box.replaceChildren(...[
+      el("div", null, el("b", null, "使っている人: "), acct?.name || "", " ", el("button", { type: "button", class: "ghost", style: "min-height:44px;font-size:14px", onclick: () => { LS.del("seibi-acct"); location.reload(); } }, "名前を変える")),
+      el("div", { class: "time" }, say),
+      st === "off" && el("div", { class: "row wide" }, el("button", { type: "button", class: "pri", style: "min-height:68px;font-size:20px", onclick: act(async () => { const r = await pushOn(); if (r === "denied") note.textContent = "通知が許可されませんでした。"; }) }, "終え忘れの通知を受け取る")),
+      st === "on" && el("div", { class: "row" },
+        el("button", { type: "button", onclick: act(async () => { const r = await post("push/test", { endpoint }); const j = await r.json().catch(() => ({})); note.textContent = j.ok ? "テストの通知を送りました。数秒で届きます。" : "通知を送れませんでした。「通知を止める」を押してから、もう一度オンにしてください。"; }) }, "テストの通知を送る"),
+        el("button", { type: "button", class: "ghost", onclick: act(pushOff) }, "通知を止める")),
+      note].filter(Boolean));
+  };
+  paint();
+  return el("div", null, el("h2", null, "このアプリ"), box);
+}
+/* 作業を始めたときに、通知がまだなら下に小さく案内を出す (押したときだけ許可を聞く) */
+function nudge() {
+  if (pushState() !== "off" || document.getElementById("seibi-nudge") || Date.now() - (Number(LS.get("seibi-nudge")) || 0) < 7 * 864e5) return;
+  const close = () => { LS.set("seibi-nudge", String(Date.now())); bar.remove(); };
+  const bar = el("div", { id: "seibi-nudge", style: "position:fixed;left:8px;right:8px;bottom:8px;z-index:30;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:10px;display:grid;gap:8px;box-shadow:0 6px 24px #0005" },
+    el("div", { style: "font-weight:700;font-size:15px" }, "終え忘れの確認を、通知で受け取りますか? アプリを閉じていても届きます。"),
+    el("div", { style: "display:grid;grid-template-columns:1.6fr 1fr;gap:8px" },
+      el("button", { type: "button", class: "pri", style: "min-height:60px;font-size:18px", onclick: async () => { try { await pushOn(); } catch {} close(); } }, "受け取る"),
+      el("button", { type: "button", style: "min-height:60px", onclick: close }, "あとで")));
+  document.body.append(bar);
+}
+
+window.SEIBI_APP = {
+  get name() { return acct?.name || ""; },
+  panel,
+  /* 画面が「この端末の人が入っている作業」と予定時間を知らせてくる。通知の送り先を決めるのに使う */
+  job(id, plan) {
+    id = id || ""; plan = Math.round(plan || 0);
+    if (id === job.id && plan === job.plan) return;
+    const fresh = id && id !== job.id; job = { id, plan };
+    if (endpoint) post("push/job", { endpoint, job: id, who: acct?.name || "", plan }).catch(() => {});
+    if (fresh) nudge();
+  }
+};
+window.claude = { use: async name => { const info = await signed; return name === "db" ? db : name === "assets" ? assets : name === "user" ? { id: async () => acct.id, name: async () => acct.name } : name === "sample" ? (info?.ai ? sample : null) : null; } };
+
+if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+})();

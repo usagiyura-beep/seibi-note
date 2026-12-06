@@ -1,0 +1,13 @@
+{
+  // 整備ノートの置き場所の設定 (Cloudflare Workers)。name は Cloudflare 側のアプリ名と同じにしておく。
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "seibi-note",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // public/ の中身が画面の部品。/api/ と /_blob/ 以外はここからそのまま配られる。
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  // 保存先 (データと写真)。SQLite 付きの Durable Object。無料プランで使える。
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": true }
+}

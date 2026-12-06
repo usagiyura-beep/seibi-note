@@ -1,0 +1,248 @@
+/* 整備ノート: サーバー側 (Cloudflare Workers)。
+   - 画面の部品 (public/) はそのまま配る。
+   - /api/* と /_blob/* だけがここを通る。
+   - データ (やりとり・車・作業・やること・監修) は Room という保存先 (Durable Object + SQLite) に1つにまとめて入れ、
+     変更は WebSocket でつながっている全員の画面にすぐ配る。
+   - 写真は月ごとの Room (ph:202612 など) に分けて入れる。
+   - AI (Gemini) の鍵は Cloudflare の Secret (GEMINI_API_KEY) に置き、画面には渡さない。
+   - 合言葉 (APP_PASS) を Secret に入れると、合言葉を知っている人だけが読み書きできる。入れなければだれでも使える。 */
+import { DurableObject } from "cloudflare:workers";
+import { vapidKeys, sendPush } from "./push.js";
+
+const VERSION = "2026-12-06.1";
+const GEM = "https://generativelanguage.googleapis.com/v1beta";
+const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
+const MAX_PHOTO = 1500000, MAX_DOC = 200000;
+
+const json = (data, status = 200, headers = {}) =>
+  new Response(typeof data === "string" ? data : JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+const sha = async text => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const room = (env, name) => env.ROOM.get(env.ROOM.idFromName(name));
+
+/* 合言葉: 画面は合言葉そのものではなく SHA-256 を送る (x-seibi-key、WebSocket は ?k=) */
+async function allowed(req, env, url) {
+  if (!env.APP_PASS) return true;
+  const got = req.headers.get("x-seibi-key") || url.searchParams.get("k") || "";
+  return got.length === 64 && got === await sha(String(env.APP_PASS).normalize("NFKC").trim());
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), p = url.pathname;
+    try {
+      if (p.startsWith("/_blob/")) {
+        const id = decodeURIComponent(p.slice(7)), m = PHOTO_ID.exec(id);
+        if (!m || req.method !== "GET") return new Response("not found", { status: 404 });
+        return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/get?id=" + id));
+      }
+      if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
+      if (p === "/api/hello") return json({ pass: !!env.APP_PASS, ai: !!env.GEMINI_API_KEY, v: VERSION });
+      if (!(await allowed(req, env, url))) return json({ error: "pass" }, 401);
+      if (p === "/api/photo" && req.method === "POST") {
+        const d = new Date(), ym = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0");
+        const id = ym + "-" + b64url(crypto.getRandomValues(new Uint8Array(16)));
+        return room(env, "ph:" + ym).fetch(new Request(url.origin + "/photo/put?id=" + id, { method: "POST", headers: { "content-type": req.headers.get("content-type") || "image/jpeg" }, body: req.body }));
+      }
+      if (p.startsWith("/api/photo/") && req.method === "DELETE") {
+        const id = decodeURIComponent(p.slice(11)), m = PHOTO_ID.exec(id);
+        if (!m) return json({ error: "id" }, 400);
+        return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/del?id=" + id, { method: "POST" }));
+      }
+      if (p === "/api/ai" && req.method === "POST") return ai(req, env, url);
+      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
+      return json({ error: "not-found" }, 404);
+    } catch (e) {
+      return json({ error: "server", detail: String(e?.message || e).slice(0, 200) }, 500);
+    }
+  }
+};
+
+/* ---------- AI (Gemini) ----------
+   画面が作った依頼文 (JSON) をそのまま Gemini に渡し、答えをそのまま返す。鍵はここで足す。
+   使うモデルは、鍵で使えるモデルの一覧から新しい flash / flash-lite を選ぶ。GEMINI_MODEL を入れるとそれを先に試す。
+   混んでいる (429) ・見つからない (404) ときは次のモデルを試す。 */
+let MODELS = null, MODELS_AT = 0;
+const ver = n => parseFloat((/gemini-(\d+(?:\.\d+)?)/.exec(n) || [])[1] || "0");
+async function models(env) {
+  if (MODELS && Date.now() - MODELS_AT < 6 * 3600e3) return MODELS;
+  let names = [];
+  try {
+    const r = await fetch((env.GEMINI_BASE || GEM) + "/models?pageSize=1000", { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
+    if (r.ok) names = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => String(m.name || "").replace(/^models\//, ""));
+  } catch {}
+  const pick = re => names.filter(n => re.test(n)).sort((a, b) => ver(b) - ver(a)).slice(0, 2);
+  const flash = pick(/^gemini-\d+(\.\d+)?-flash$/), lite = pick(/^gemini-\d+(\.\d+)?-flash-lite$/);
+  MODELS = { flash: flash.length ? flash : ["gemini-3.8-flash", "gemini-3.6-flash"], lite: lite.length ? lite : ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] };
+  if (names.length) MODELS_AT = Date.now();
+  return MODELS;
+}
+async function ai(req, env, url) {
+  if (!env.GEMINI_API_KEY) return json({ error: "no-ai" }, 503);
+  const body = await req.arrayBuffer();
+  if (body.byteLength > 6000000) return json({ error: "too-large" }, 413);
+  const m = await models(env), quick = url.searchParams.get("tier") === "quick";
+  const order = [...new Set([env.GEMINI_MODEL, ...(quick ? [m.lite[0], m.flash[0], m.lite[1]] : [m.flash[0], m.flash[1], m.lite[0]])].filter(Boolean))];
+  let last = 0, detail = "";
+  for (const name of order) {
+    const r = await fetch((env.GEMINI_BASE || GEM) + "/models/" + name + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body });
+    if (r.ok) return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-seibi-model": name } });
+    last = r.status; detail = (await r.text()).slice(0, 300);
+    if (![429, 404, 403, 500, 503].includes(r.status)) break;
+  }
+  return json({ error: last === 429 ? "rate" : "ai", status: last, detail }, last === 429 ? 429 : 502);
+}
+
+/* ---------- 保存先 ---------- */
+export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = this.sql = ctx.storage.sql;
+    /* docs: 1行が1件のデータ。path は「items/abc」の形。data が NULL の行は消した印 (ほかの端末に消したことを伝えるために残す) */
+    sql.exec("CREATE TABLE IF NOT EXISTS docs(path TEXT PRIMARY KEY, data TEXT, rev INTEGER NOT NULL)");
+    sql.exec("CREATE INDEX IF NOT EXISTS docs_rev ON docs(rev)");
+    sql.exec("CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, type TEXT NOT NULL, body BLOB NOT NULL, at INTEGER NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)");
+    sql.exec("CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, job TEXT, at INTEGER NOT NULL)");
+    this.rev = sql.exec("SELECT COALESCE(MAX(rev),0) AS r FROM docs").one().r;
+    this.epoch = this.kv("epoch") || this.kv("epoch", b64url(crypto.getRandomValues(new Uint8Array(9))));
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+  kv(k, v) {
+    if (v === undefined) return this.sql.exec("SELECT v FROM kv WHERE k = ?", k).toArray()[0]?.v ?? null;
+    this.sql.exec("INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, v);
+    return v;
+  }
+  async fetch(req) {
+    const url = new URL(req.url), p = url.pathname;
+    if (p === "/api/ws") {
+      if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1]);
+      pair[1].send(JSON.stringify({ t: "hello", epoch: this.epoch, rev: this.rev }));
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    if (p === "/api/sync") return json(this.sync(Number(url.searchParams.get("since")) || 0, url.searchParams.get("epoch") || ""));
+    if (p === "/api/export") return json(this.sync(0, ""));
+    if (p === "/api/write" && req.method === "POST") {
+      const r = this.write(await req.json());
+      await this.plan();
+      return json(r);
+    }
+    if (p === "/photo/put") {
+      const type = req.headers.get("content-type") || "";
+      if (!/^image\/(jpeg|png|webp)$/.test(type)) return json({ error: "type" }, 415);
+      const buf = await req.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > MAX_PHOTO) return json({ error: "size" }, 413);
+      const id = url.searchParams.get("id");
+      this.sql.exec("INSERT OR REPLACE INTO photos(id,type,body,at) VALUES(?,?,?,?)", id, type, buf, Date.now());
+      return json({ id });
+    }
+    if (p === "/photo/get") {
+      const r = this.sql.exec("SELECT type, body FROM photos WHERE id = ?", url.searchParams.get("id")).toArray()[0];
+      if (!r) return new Response("not found", { status: 404 });
+      return new Response(r.body, { headers: { "content-type": r.type, "cache-control": "private, max-age=31536000, immutable" } });
+    }
+    if (p === "/photo/del") { this.sql.exec("DELETE FROM photos WHERE id = ?", url.searchParams.get("id")); return json({ ok: true }); }
+    if (p === "/api/push/key") return json({ key: (await vapidKeys(this)).pub });
+    if (p === "/api/push/sub" && req.method === "POST") {
+      const b = await req.json(), s = b.sub || {};
+      if (b.off) { this.sql.exec("DELETE FROM subs WHERE endpoint = ?", String(b.off)); return json({ ok: true }); }
+      if (!/^https:\/\//.test(s.endpoint || "") || !s.keys?.p256dh || !s.keys?.auth) return json({ error: "sub" }, 400);
+      this.sql.exec("INSERT INTO subs(endpoint,p256dh,auth,who,job,at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, who=excluded.who, job=excluded.job, at=excluded.at",
+        s.endpoint, s.keys.p256dh, s.keys.auth, String(b.who || "").slice(0, 40), String(b.job || "").slice(0, 60), Date.now());
+      await this.plan();
+      return json({ ok: true });
+    }
+    if (p === "/api/push/job" && req.method === "POST") {
+      const b = await req.json();
+      const job = String(b.job || "").slice(0, 60);
+      this.sql.exec("UPDATE subs SET job = ?, who = ? WHERE endpoint = ?", job, String(b.who || "").slice(0, 40), String(b.endpoint || ""));
+      if (job && Number(b.plan) > 0) this.kv("plan:" + job, String(Math.min(1440, Math.round(Number(b.plan)))));
+      await this.plan();
+      return json({ ok: true });
+    }
+    if (p === "/api/push/test" && req.method === "POST") {
+      const b = await req.json(), s = this.sql.exec("SELECT * FROM subs WHERE endpoint = ?", String(b.endpoint || "")).toArray()[0];
+      if (!s) return json({ error: "no-sub" }, 404);
+      const r = await this.push(s, { title: "整備ノート", body: "通知のテストです。この通知が出れば、終え忘れの確認も届きます。", tag: "test", url: "/#top" }, url.origin);
+      return json({ ok: r >= 200 && r < 300, status: r });
+    }
+    return json({ error: "not-found" }, 404);
+  }
+
+  /* since より後に変わったものだけ返す。初回や保存先が作り直されたとき (epoch がちがう) は全部返す */
+  sync(since, epoch) {
+    const full = !(since > 0) || epoch !== this.epoch || since > this.rev;
+    const rows = full ? this.sql.exec("SELECT path, data FROM docs WHERE data IS NOT NULL").toArray() : this.sql.exec("SELECT path, data FROM docs WHERE rev > ?", since).toArray();
+    return '{"epoch":' + JSON.stringify(this.epoch) + ',"rev":' + this.rev + ',"full":' + full + ',"docs":[' + rows.map(r => '{"path":' + JSON.stringify(r.path) + ',"data":' + (r.data ?? "null") + "}").join(",") + "]}";
+  }
+  /* 書き込み。update は今ある内容に上書きで足す (ほかの端末が別の項目を直していても消さない)。終わったら全員に配る */
+  write(b) {
+    const prev = this.rev, out = [];
+    for (const o of (Array.isArray(b?.ops) ? b.ops : []).slice(0, 50)) {
+      const path = String(o?.path || "");
+      if (!/^[a-z][a-z0-9_]{0,30}\/[^\u0000-\u001f]{1,300}$/.test(path)) continue;
+      const cur = this.sql.exec("SELECT data FROM docs WHERE path = ?", path).toArray()[0];
+      let data = null;
+      if (o.op === "delete") { if (!cur || cur.data === null) continue; }
+      else if (o.op === "update") { if (!cur || cur.data === null) continue; data = { ...JSON.parse(cur.data), ...(o.data && typeof o.data === "object" ? o.data : {}) }; }
+      else if (o.op === "set") data = o.data && typeof o.data === "object" ? o.data : {};
+      else continue;
+      const text = data === null ? null : JSON.stringify(data);
+      if (text !== null && text.length > MAX_DOC) throw new Error("doc too large");
+      this.rev++;
+      this.sql.exec("INSERT INTO docs(path,data,rev) VALUES(?,?,?) ON CONFLICT(path) DO UPDATE SET data=excluded.data, rev=excluded.rev", path, text, this.rev);
+      out.push({ path, data });
+    }
+    if (out.length) {
+      const msg = JSON.stringify({ t: "ops", epoch: this.epoch, prev, rev: this.rev, cid: String(b?.cid || ""), ops: out });
+      for (const ws of this.ctx.getWebSockets()) { try { ws.send(msg); } catch {} }
+    }
+    return { epoch: this.epoch, prev, rev: this.rev };
+  }
+  webSocketMessage() {}
+  webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, "bye"); } catch {} }
+  webSocketError(ws) { try { ws.close(1011, "error"); } catch {} }
+
+  /* ---------- 終え忘れの確認の通知 ----------
+     画面と同じ決まり: 予定時間を1時間過ぎたら「作業は終わりましたか」。「いまも作業している」と答えたら、予定時間ぶん (短くても10分) 待ってもう一度。
+     予定時間は、画面が計算して知らせてくる値 (過去の同じ作業の平均、なければAIの予想)。なければ1時間として数える。
+     通知は、その作業に入っている端末 (subs.job) にだけ送る。次に送る時刻に目覚まし (alarm) をかける。 */
+  jobs() {
+    return this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'jobs/%' AND data IS NOT NULL").toArray()
+      .map(r => { try { return { id: r.path.slice(5), ...JSON.parse(r.data) }; } catch { return null; } }).filter(j => j && !j.end && !j.pause);
+  }
+  due(j) {
+    const plan = Math.max(0, Number(this.kv("plan:" + j.id)) || Number(j.guide?.min) || 0), wait = Math.max(10, plan || 60) * 6e4;
+    const first = j.ask ? j.ask + wait : (j.res || j.start) + (plan || 60) * 6e4 + 36e5;
+    const sent = Number(this.kv("sent:" + j.id)) || 0;
+    return sent >= first ? sent + Math.max(wait, 6e5) : first;   // 答えがないあいだは、同じ間隔でもう一度
+  }
+  async plan() {
+    const have = new Set(this.sql.exec("SELECT DISTINCT job FROM subs WHERE job <> ''").toArray().map(r => r.job));
+    const times = this.jobs().filter(j => have.has(j.id)).map(j => this.due(j));
+    if (!times.length) { await this.ctx.storage.deleteAlarm(); return; }
+    await this.ctx.storage.setAlarm(Math.max(Date.now() + 5000, Math.min(...times)));
+  }
+  async alarm() {
+    const now = Date.now(), origin = this.kv("origin") || "";
+    for (const j of this.jobs()) {
+      if (this.due(j) > now + 30000) continue;
+      const subs = this.sql.exec("SELECT * FROM subs WHERE job = ?", j.id).toArray();
+      if (!subs.length) continue;
+      this.kv("sent:" + j.id, String(now));
+      const msg = { title: "作業は終わりましたか?", body: "「" + String(j.work || "作業").slice(0, 40) + "」が予定の時間を過ぎています。開いて、終了か続行かを選んでください。", tag: "ask-" + j.id, url: "/#top" };
+      await Promise.all(subs.map(s => this.push(s, msg, origin)));
+    }
+    await this.plan();
+  }
+  async push(s, msg, origin) {
+    if (origin) this.kv("origin", origin);
+    let status = 0;
+    try { status = await sendPush(await vapidKeys(this), s, msg, origin || this.kv("origin") || "https://example.invalid"); } catch { status = 0; }
+    if (status === 404 || status === 410) this.sql.exec("DELETE FROM subs WHERE endpoint = ?", s.endpoint);   // 期限切れの登録は消す
+    return status;
+  }
+}
