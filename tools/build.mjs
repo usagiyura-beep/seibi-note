@@ -22,3 +22,13 @@ swap("デモは幹部の設定にしてあります。", "はじめは幹部の�
 swap("この画面では保存ができません。ページを閉じると写真は消えます。claude.aiにログインして開いてください。", "保存先につながっていません。ページを開き直してください。");
 writeFileSync(new URL("public/index.html", root), html);
 console.log("public/index.html", html.length);
+// 撮影の入口 (/shoot)。画面は同じで、ホーム画面に置いたときの名前・アイコン・開く場所だけがちがう。
+const swap2 = (a, b) => { if (!html.includes(a)) throw new Error("見つかりません: " + a.slice(0, 60)); html = html.split(a).join(b); };
+swap2("<title>整備ノート</title>", "<title>整備ノート 撮影</title>");
+swap2('<link rel="manifest" href="/manifest.webmanifest">', '<link rel="manifest" href="/shoot.webmanifest">');
+swap2('<meta name="apple-mobile-web-app-title" content="整備ノート">', '<meta name="apple-mobile-web-app-title" content="撮影">');
+swap2('<link rel="apple-touch-icon" href="/icon-192.png">', '<link rel="apple-touch-icon" href="/icon-shoot-192.png">');
+swap2('<link rel="icon" href="/icon-192.png">', '<link rel="icon" href="/icon-shoot-192.png">');
+writeFileSync(new URL("public/shoot.html", root), html);
+console.log("public/shoot.html", html.length);
+

@@ -201,6 +201,100 @@ const pushState = () => !pushOK ? "none" : Notification.permission === "denied" 
 /* 起動のたびに登録をサーバーへ送り直す (サーバー側の登録が消えていても戻るように) */
 signed.then(() => ready).then(async () => { if (pushState() === "on") { try { await pushOn(); } catch {} } });
 
+/* ---------- すぐ撮れる画面 (ホーム画面の入口・ウィジェットから開く) ----------
+   アドレスが /shoot か ?do=shoot のとき、開いたらすぐカメラを映す。画面を押すたびに1枚撮って、ためていく (ホームの「写真を撮る」と同じ扱い)。
+   カメラを映せないときは、押すと端末のカメラが開く大きなボタンに変える。
+   iPhone のホーム画面アプリでは映像が横倒しになる不具合が報告されているので (iOS 26)、そこでは最初から端末のカメラを使う。 */
+const wantShoot = location.pathname === "/shoot" || new URLSearchParams(location.search).get("do") === "shoot";
+const shootUrl = location.origin + "/shoot";
+let shootOpen = false;
+function shoot() {
+  const A = window.SEIBI_APP;
+  if (shootOpen || !A?.take) return;
+  shootOpen = true;
+  let stream = null, track = null, shots = 0, busy = false, lit = false, live = false, starting = false;
+  const video = el("video", { playsinline: true, autoplay: true, style: "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none" });
+  video.muted = true;
+  const flash = el("div", { style: "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none" });
+  const hint = el("div", { style: "position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:800;font-size:20px;text-shadow:0 1px 6px #000,0 0 2px #000;pointer-events:none;display:none" }, "画面を押すと撮れます");
+  const big = el("div", { style: "position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-weight:800;font-size:26px;line-height:1.6" }, "カメラを準備しています…");
+  const stage = el("button", { type: "button", id: "seibi-shutter", "aria-label": "写真を撮る", style: "position:relative;border:0;border-radius:0;padding:0;margin:0;background:#000;color:#fff;min-height:0;overflow:hidden;touch-action:manipulation;font:inherit" }, video, big, flash, hint);
+  const file = el("input", { type: "file", accept: "image/*", capture: "environment", hidden: true });
+  const count = el("div", { role: "status", style: "font-weight:700;font-size:16px;line-height:1.4;min-width:0" });
+  const native = el("button", { type: "button", style: "min-height:48px;font-size:14px;padding:4px 10px;display:none;background:#222;color:#fff;border-color:#555", onclick: () => file.click() }, "端末のカメラで撮る");
+  const lamp = el("button", { type: "button", style: "min-height:76px;font-size:18px;display:none;background:#222;color:#fff;border-color:#555", onclick: async () => { try { lit = !lit; await track.applyConstraints({ advanced: [{ torch: lit }] }); lamp.textContent = lit ? "ライトを消す" : "ライト"; } catch { lit = false; } } }, "ライト");
+  const shut = el("button", { type: "button", style: "min-height:76px;font-size:18px;background:#222;color:#fff;border-color:#555", onclick: () => close(false) }, "閉じる");
+  const send = el("button", { type: "button", class: "pri", style: "min-height:76px;font-size:22px", onclick: () => close(true) });
+  const foot = el("div", { style: "display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))" }, shut, send);
+  const box = el("div", { id: "seibi-shoot", style: "position:fixed;inset:0;z-index:900;background:#000;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto" },
+    el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px" }, count, native), stage, foot, file);
+  const paint = () => {
+    const n = A.heldN ? A.heldN() : shots, w = A.work ? A.work() : "";
+    count.textContent = shots ? shots + "枚撮りました" : w ? "「" + w + "」の記録に入ります" : "撮った写真はたまります。あとでまとめて送れます";
+    send.textContent = n ? n + "枚を送る" : "まだ0枚です"; send.disabled = !n;
+  };
+  const took = f => { A.take(f); shots++; paint(); try { navigator.vibrate?.(30); } catch {} };
+  const off = () => { try { stream?.getTracks().forEach(t => t.stop()); } catch {} stream = null; track = null; live = false; lit = false; };
+  const plain = why => {   // カメラを映せないとき: 押すと端末のカメラが開く
+    off(); video.style.display = "none"; hint.style.display = "none"; native.style.display = "none"; lamp.style.display = "none";
+    foot.style.gridTemplateColumns = "1fr 2fr"; if (lamp.parentNode) lamp.remove();
+    big.style.display = "grid"; big.replaceChildren(el("div", null, el("div", { style: "font-size:64px;line-height:1" }, "📷"), el("div", null, "ここを押すと"), el("div", null, "カメラが開きます"), why && el("div", { style: "font-size:14px;font-weight:400;margin-top:12px;opacity:.8" }, why)));
+  };
+  const start = async () => {
+    if (starting || live || !shootOpen) return;
+    if (!navigator.mediaDevices?.getUserMedia || (ios && standalone)) return plain("");
+    starting = true;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      if (!shootOpen || document.hidden) { s.getTracks().forEach(t => t.stop()); starting = false; return; }
+      stream = s; track = s.getVideoTracks()[0] || null; video.srcObject = s;
+      try { await video.play(); } catch {}
+      live = true; video.style.display = "block"; big.style.display = "none"; hint.style.display = "block"; native.style.display = "";
+      let caps = {}; try { caps = track?.getCapabilities?.() || {}; } catch {}
+      if (caps.torch) { lamp.style.display = ""; lamp.textContent = "ライト"; if (!lamp.parentNode) foot.prepend(lamp); foot.style.gridTemplateColumns = "1fr 1fr 2fr"; }
+      if (track) track.onended = () => { if (shootOpen && live) plain(""); };
+    } catch (e) {
+      plain(e?.name === "NotAllowedError" ? "この画面でのカメラが許可されていません。端末のカメラを使います。" : "");
+    }
+    starting = false;
+  };
+  const snap = async () => {
+    if (busy || !video.videoWidth) return;
+    busy = true;
+    try {
+      const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext("2d").drawImage(video, 0, 0);
+      flash.style.transition = "none"; flash.style.opacity = ".8"; requestAnimationFrame(() => { flash.style.transition = "opacity .3s"; flash.style.opacity = "0"; });
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+      if (blob) took(new File([blob], "shot-" + Date.now() + ".jpg", { type: "image/jpeg", lastModified: Date.now() }));
+    } catch {}
+    busy = false;
+  };
+  stage.addEventListener("click", () => { if (live) snap(); else if (!starting) file.click(); });
+  file.addEventListener("change", () => { const fs = [...file.files]; file.value = ""; for (const f of fs) took(f); });
+  const vis = () => { if (!shootOpen) return; if (document.hidden) { if (live) { off(); video.style.display = "none"; hint.style.display = "none"; big.style.display = "grid"; big.textContent = "カメラを準備しています…"; } } else if (!live && !(ios && standalone)) start(); };
+  document.addEventListener("visibilitychange", vis);
+  const tick = setInterval(paint, 500);
+  function close(andSend) {
+    shootOpen = false; clearInterval(tick); document.removeEventListener("visibilitychange", vis); off(); box.remove();
+    if (wantShoot && (location.pathname === "/shoot" || location.search)) { try { history.replaceState(null, "", "/" + location.hash); } catch {} }
+    if (andSend && A.send) A.send(); else if (location.hash && location.hash !== "#") location.hash = "";
+  }
+  document.body.append(box); paint(); start();
+}
+if (wantShoot) signed.then(async () => { for (let i = 0; i < 150 && !(window.SEIBI_APP?.take && document.body); i++) await wait(100); shoot(); });
+function shootRow() {
+  const msg = el("div", { class: "time", role: "status" });
+  const copy = async () => { try { await navigator.clipboard.writeText(shootUrl); msg.textContent = "アドレスをコピーしました。"; } catch { msg.textContent = "コピーできませんでした。下のアドレスを長押しして、コピーしてください。"; } };
+  return el("div", { style: "display:grid;gap:8px" },
+    el("div", null, el("b", null, "ホーム画面からすぐ撮る")),
+    el("div", { class: "time" }, ios
+      ? "iPhone: 「ショートカット」アプリで「URLを開く」を作り、下のアドレスを入れます。ホーム画面のウィジェットに置くと、押すだけで撮影の画面が開きます。Safari で開くので、最初の1回だけ名前を入れます。"
+      : "Android: ホーム画面でこのアプリのアイコンを長押しすると「写真を撮る」が出ます。それを長押ししたまま動かすと、ホーム画面に置けます。出ないときは、アプリを入れ直してください。"),
+    el("div", { class: "row" }, el("button", { type: "button", onclick: shoot }, "撮影の画面を開く"), el("button", { type: "button", onclick: copy }, "アドレスをコピー")),
+    el("div", { class: "time", style: "user-select:all;-webkit-user-select:all;word-break:break-all" }, shootUrl), msg);
+}
+
 /* AIの自動仕分けが使えるかを、この画面から確かめる */
 const AI_SAY = {
   "no-key": "AIのキーがまだ入っていません。写真は手で仕分けます。",
@@ -244,7 +338,7 @@ function panel() {
       note].filter(Boolean));
   };
   paint();
-  return el("div", null, el("h2", null, "このアプリ"), box, el("div", { style: "margin-top:14px;padding-top:12px;border-top:1px solid var(--line, #8884)" }, aiBox));
+  return el("div", null, el("h2", null, "このアプリ"), box, el("div", { style: "margin-top:14px;padding-top:12px;border-top:1px solid var(--line, #8884)" }, shootRow()), el("div", { style: "margin-top:14px;padding-top:12px;border-top:1px solid var(--line, #8884)" }, aiBox));
 }
 /* 作業を始めたときに、通知がまだなら下に小さく案内を出す (押したときだけ許可を聞く) */
 function nudge() {
@@ -261,6 +355,7 @@ function nudge() {
 window.SEIBI_APP = {
   get name() { return acct?.name || ""; },
   panel,
+  shoot,
   /* 画面が「この端末の人が入っている作業」と予定時間を知らせてくる。通知の送り先を決めるのに使う */
   job(id, plan) {
     id = id || ""; plan = Math.round(plan || 0);

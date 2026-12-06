@@ -269,6 +269,8 @@ const activeJob=()=>S.jobs.find(j=>j.id===S.my&&!j.end&&!j.pause)||null;
 const otherJobs=()=>activeJobs().filter(j=>j.id!==S.my);
 const setMy=id=>{S.my=id||'';try{localStorage.setItem('seibi-my',S.my)}catch{}appJob()};
 const appJob=()=>{if(!APP?.job||!S.loaded)return;const j=activeJob();APP.job(j?j.id:'',j?planMin(j):0)};
+/* アプリ版の「すぐ撮れる画面」(ホーム画面の入口から開く) に、写真をためる受け口と、まとめて送る受け口を渡す */
+if(APP){APP.take=f=>sendPhoto(f,null,{held:true,ai:'hold'});APP.heldN=()=>S.held.length+heldPend().filter(t=>!t.fail).length;APP.work=()=>activeJob()?.work||'';APP.send=()=>sendHeld()}
 /* 中断中の作業 (pause=中断した時刻)。作業した時間は、中断していた時間 (off) を除く */
 const pausedJobs=()=>S.jobs.filter(j=>!j.end&&j.pause).sort((a,b)=>b.pause-a.pause);
 const dur=j=>Math.max(0,(j.end||j.pause||Date.now())-j.start-(j.off||0));
