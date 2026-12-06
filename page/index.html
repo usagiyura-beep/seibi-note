@@ -140,6 +140,8 @@ h3{font-size:16px;font-weight:900;margin:16px 0 4px}
 .book{text-align:left;padding:0;overflow:hidden;border-radius:6px 10px 10px 6px;border-left:8px solid var(--ink);display:grid;font-weight:500}
 .book.hasdraft{border-left-color:var(--red)}
 .book img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.bolts{display:grid;gap:8px}.bolt{display:grid;gap:2px;text-align:left;justify-items:start;width:100%;min-height:80px;padding:10px 14px}.bolt .bn{font-size:17px;font-weight:800}.bolt .bv{font-size:21px;font-weight:900;line-height:1.3}.bolt.ai .bv{color:var(--ai)}.bolt .time{font-weight:500}
+.wk{display:flex;flex-wrap:wrap;gap:6px}.wk button{min-height:52px;font-size:15px;padding:6px 14px}.wk button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kbox{border:2px solid var(--line);border-radius:14px;padding:10px 12px 0;margin-top:12px}.kbox h3{margin:0;font-size:20px}.kbox h3 span{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:2px}.kbox .shelf{border-bottom:0;padding-bottom:12px}
 .big.tempb{border-style:dashed}.big.tempb small b{color:var(--red)}.book.tmp{border-style:dashed;border-left-style:solid;border-left-color:var(--mute)}
 .revbox{border:2px dashed var(--ink);border-radius:14px;padding:12px;display:grid;gap:8px;margin:10px 0}.revbox b{font-size:18px}
@@ -835,7 +837,7 @@ function viewShelf(v){
   const kinds=new Map();for(const b of bs){const k=kindOf(b),e=kinds.get(norm(k))||{key:norm(k),name:k||'車未設定',books:[],cars:new Set()};e.books.push(b);const cn=carName(b.carId);if(cn)e.cars.add(cn);kinds.set(norm(k),e)}
   /* 車種の枠: 登録してある車は、確認済みの本がまだなくても本棚に枠を出す。仮の本棚も同じ車種の枠に分ける */
   for(const c of S.cars){const k=String(c.model||c.name||'').trim();if(!k)continue;const e=kinds.get(norm(k))||{key:norm(k),name:k,books:[],cars:new Set()};if(c.name)e.cars.add(c.name);kinds.set(norm(k),e)}
-  const tks=new Map();for(const b of tmp){const k=kindOf(b)||'車未設定',e=tks.get(norm(k))||{key:norm(k),name:k,books:[],cars:new Set()};e.books.push(b);const cn=carName(b.carId);if(cn)e.cars.add(cn);tks.set(norm(k),e)}
+  const tks=new Map();for(const b of tmp){const k=kindOf(b),e=tks.get(norm(k))||{key:norm(k),name:k||'車未設定',books:[],cars:new Set()};e.books.push(b);const cn=carName(b.carId);if(cn)e.cars.add(cn);tks.set(norm(k),e)}
   const waitN=k=>tks.get(k)?.books.length||0,toTemp=()=>{S.temp=true;render();top()};
   const kind=S.sc!=null?kinds.get(S.sc):null;if(!kind){S.sc=null;S.sw=null}
   const top=()=>{$('#main').scrollTop=0};
@@ -870,12 +872,52 @@ function viewShelf(v){
         h('small',null,[list.length+'冊',list.some(b=>!b.ref)&&'最新 '+list.find(b=>!b.ref).day.slice(5).replace('-','/'),list.some(b=>b.ref)&&'手順書あり'].filter(Boolean).join(' ・ '))))));
     const wn=waitN(kind.key);
     if(!works.size)v.append(h('div',{class:'empty'},h('strong',null,'この車種の本は、まだありません'),wn?'仮の本棚に、確認待ちの記録が'+wn+'冊あります。確かめて名前を入れると、ここに並びます。':'この車の整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、ここに並びます。'));
+    const nb=boltsOf(kind.key).length;
+    v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big',onclick:()=>openBolts(kind.key,kind.name)},'ボルト・ナットの表',h('small',null,nb?'何ミリ・規定トルク '+nb+'件。名前で探せます':'何ミリ・規定トルクをまとめます。まだ記録がありません'))));
     if(wn)v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big tempb',onclick:toTemp},'仮の本棚',h('small',null,h('b',null,kind.name+' の確認待ち '+wn+'冊'),'。確かめて名前を入れると本棚に入ります'))));
     return;
   }
   v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.sw=null;render();top()}},'← 作業内容を選び直す')),
     h('h2',{class:'bk'},S.sw,h('span',null,kind.name+' ・ '+mine.length+'冊')),
     h('div',{class:'shelf'},mine.map(b=>bookCard(b,carName(b.carId)||'車未設定'))));
+}
+/* 車種ごとのボルト・ナットの表。その車種の記録 (本棚と仮の本棚) の書き込みから、何ミリか・規定トルクのあるものを集め、名前で探せるようにする。
+   人が入れた値 (黄色の枠・確認済み) を先に、AIの予想やネット調べの値 (青) を後に並べる。同じ名前・同じ値は1行にまとめる。 */
+const fold=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s・･ー\-]/g,'');
+const isBolt=m=>!!m&&(/\d/.test(m.torque||'')||/\d\s*mm|M\d/i.test(m.size||''));
+function boltsOf(kkey){
+  const rows=new Map();
+  for(const b of books()){
+    if(kindOf(b).toUpperCase()!==kkey)continue;
+    for(const it of b.items)for(const m of it.marks||[]){
+      if(!isBolt(m))continue;
+      const name=m.label||YL,k=[fold(name),m.size||'',m.torque||'',m.ai?1:0].join('|'),r=rows.get(k)||{name,size:m.size||'',torque:m.torque||'',n:1,ai:!!m.ai,from:new Map()};
+      r.n=Math.max(r.n,+m.n||1);if(!r.from.has(b.key))r.from.set(b.key,b);rows.set(k,r);
+    }
+  }
+  return [...rows.values()].sort((a,b)=>(a.ai-b.ai)||a.name.localeCompare(b.name,'ja'));
+}
+function openBolts(kkey,kname){
+  const all=boltsOf(kkey),works=[...new Set(all.flatMap(r=>[...r.from.values()].map(b=>b.work)))];
+  let q='',w='';
+  const list=h('div',{class:'bolts'}),cnt=h('div',{class:'time',role:'status'}),chips=h('div',{class:'wk'});
+  const inp=h('input',{type:'text',inputmode:'search',enterkeyhint:'search',autocomplete:'off',placeholder:'名前で探す (例: ドレン、ホイール)',maxlength:30,'aria-label':'ボルト・ナットの名前で探す',style:'min-height:60px;font-size:20px'});
+  const paint=()=>{
+    const f=fold(q),rows=all.filter(r=>(!w||[...r.from.values()].some(b=>b.work===w))&&(!f||fold(r.name).includes(f)||fold(r.size).includes(f)||fold(r.torque).includes(f)));
+    chips.replaceChildren(...['',...works].map(x=>h('button',{type:'button','aria-pressed':String(w===x),onclick:()=>{w=x;paint()}},x||'すべて')));
+    cnt.textContent=all.length?(f||w?rows.length+'件 (全部で'+all.length+'件)':all.length+'件'):'';
+    list.replaceChildren(...(rows.length?rows.map(r=>{const bs=[...r.from.values()];
+      return h('button',{type:'button',class:'bolt'+(r.ai?' ai':''),onclick:()=>{closeSheet();openBook(bs[0].key)}},
+        h('span',{class:'bn'},h('span',{class:r.ai?'aic':'okc'},r.ai?'AI':'確認済'),r.name),
+        h('span',{class:'bv'},[r.size||'サイズの記録なし',r.torque?'トルク '+r.torque:'トルクの記録なし',r.n>1&&r.n+'本'].filter(Boolean).join(' ・ ')),
+        h('span',{class:'time'},[...new Set(bs.map(b=>b.work))].join('、')+(bs.some(b=>!b.rev)?' ・ 仮の本棚':'')+' ・ 押すと記録を開きます'))})
+      :[h('div',{class:'empty'},h('strong',null,all.length?'合う名前がありません':'まだ記録がありません'),all.length?'別の言葉で探すか、「すべて」を押してください。':'写真に黄色の枠を書いて 何ミリか・規定トルク を入れると、ここに集まります。AIが写真に書き込んだ値も入ります。')]));
+  };
+  inp.addEventListener('input',()=>{q=inp.value;paint()});
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':kname+' のボルト・ナットの表'},h('div',{class:'ttl'},kname+' のボルト・ナット',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
+    h('div',{class:'time'},'この車種の記録にある 何ミリか と 規定トルク をまとめています。'),all.length>0&&inp,works.length>1&&chips,cnt,list,
+    all.some(r=>r.ai)&&h('div',{class:'legend'},'青い「AI」は、AIの予想やネットで調べた値で、まだ確かめていません。締める前に整備書で確かめてください。確かめた値は、記録の「直す」で確認済みにできます。')));
+  sheet.classList.add('on');paint();
 }
 function viewBook(v,b){
   const d=[...b.items,...b.notes].filter(i=>!i.ok),a=b.ref?null:advice(b),tip=S.tips[b.key];
