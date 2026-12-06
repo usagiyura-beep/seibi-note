@@ -8,8 +8,9 @@
    - 合言葉 (APP_PASS) を Secret に入れると、合言葉を知っている人だけが読み書きできる。入れなければだれでも使える。 */
 import { DurableObject } from "cloudflare:workers";
 import { vapidKeys, sendPush } from "./push.js";
+import REF from "../seed/ref.json";
 
-const VERSION = "2026-12-06.4";
+const VERSION = "2026-12-07.1";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -52,6 +53,7 @@ export default {
       }
       if (p === "/api/ai" && req.method === "POST") return ai(req, env, url);
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
+      if (p === "/api/seed/ref" && req.method === "GET") return seedRef(env, url);
       if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
@@ -118,6 +120,31 @@ async function aiCheck(env) {
     if (![429, 404, 403, 500, 503].includes(last)) break;
   }
   return done({ ok: false, why: last === 429 ? "rate" : last === 403 ? "denied" : [400, 401].includes(last) ? "key" : "ai", step: "ask", status: last, model, detail });
+}
+
+/* ---------- 手順書の入れこみ ----------
+   ネットで調べて作った手順書 (ZC32S の エンジンオイル交換 と ブレーキフルード交換、seed/ref.json) を保存先に入れる。/api/seed/ref を開くと動く。
+   図は public/ref/ に置いたものを写真置き場へ写す (id は名前から決まるので、何度開いても同じ)。
+   すでにある項目・消した項目には手を付けない (確認や書き直しを消さないように)。車 ZC32S もいっしょに登録する。 */
+async function seedRef(env, url) {
+  const ym = REF.ym, ops = [];
+  let photos = 0;
+  for (const d of REF.docs) {
+    const data = { ...d.data };
+    if (d.file) {
+      const id = ym + "-" + b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ref/" + d.file))).slice(0, 16));
+      const a = await env.ASSETS.fetch(new Request(url.origin + "/ref/" + d.file + ".jpg"));
+      if (!a.ok) return json({ ok: false, error: "asset", file: d.file, status: a.status }, 500);
+      const buf = await a.arrayBuffer();
+      const r = await room(env, "ph:" + ym).fetch(new Request(url.origin + "/photo/put?id=" + id, { method: "POST", headers: { "content-type": "image/jpeg" }, body: buf }));
+      if (!r.ok) return json({ ok: false, error: "photo", file: d.file, status: r.status }, 500);
+      data.img = id; data.bytes = buf.byteLength; photos++;
+    }
+    ops.push({ op: "add", path: d.path, data });
+  }
+  const r = await room(env, "main").fetch(new Request(url.origin + "/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: "seed", ops }) }));
+  const j = await r.json().catch(() => ({}));
+  return json({ ok: r.ok, photos, added: (j.rev || 0) - (j.prev || 0), of: ops.length });
 }
 
 /* ---------- 保存先 ---------- */
@@ -216,6 +243,7 @@ export class Room extends DurableObject {
       if (o.op === "delete") { if (!cur || cur.data === null) continue; }
       else if (o.op === "update") { if (!cur || cur.data === null) continue; data = { ...JSON.parse(cur.data), ...(o.data && typeof o.data === "object" ? o.data : {}) }; }
       else if (o.op === "set") data = o.data && typeof o.data === "object" ? o.data : {};
+      else if (o.op === "add") { if (cur) continue; data = o.data && typeof o.data === "object" ? o.data : {}; }   // まだないときだけ入れる
       else continue;
       const text = data === null ? null : JSON.stringify(data);
       if (text !== null && text.length > MAX_DOC) throw new Error("doc too large");

@@ -1,0 +1,636 @@
+{
+ "ym": "202612",
+ "docs": [
+  {
+   "path": "cars/zc32s",
+   "data": {
+    "name": "スイフトスポーツ",
+    "model": "ZC32S",
+    "alias": "",
+    "at": 1796539200000
+   }
+  },
+  {
+   "path": "items/ref-oil1",
+   "file": "oil1",
+   "data": {
+    "kind": "photo",
+    "at": 1796539200000,
+    "shot": 1796539200000,
+    "by": "",
+    "bytes": 121061,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "作業前の確認: 規定値と用意するもの",
+    "cap": "ZC32S (M16A) のオイル交換で使う数値のまとめ。ネットで調べた値なので、作業前に整備書か取扱説明書で確かめる。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 10,
+    "mk": "done",
+    "marks": [],
+    "facts": [
+     {
+      "ai": true,
+      "k": "オイル量 (オイルのみ)",
+      "v": "3.7L"
+     },
+     {
+      "ai": true,
+      "k": "オイル量 (フィルターも交換)",
+      "v": "3.9L"
+     },
+     {
+      "ai": true,
+      "k": "粘度",
+      "v": "0W-20 または 5W-30 (SL以上)"
+     },
+     {
+      "ai": true,
+      "k": "ドレンガスケット品番",
+      "v": "09168-14015"
+     },
+     {
+      "ai": true,
+      "k": "フィルター用カップレンチ",
+      "v": "KTC AVSA-067"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil2",
+   "file": "oil2",
+   "data": {
+    "kind": "photo",
+    "at": 1796539201000,
+    "shot": 1796539201000,
+    "by": "",
+    "bytes": 66379,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "フィラーキャップをゆるめる",
+    "cap": "先にエンジン上面のフィラーキャップをゆるめておくと、オイルが抜けやすい。レベルゲージは取っ手に色がついた棒。図は位置関係のイメージなので実車で確かめる。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 30,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "手で回す",
+      "torque": "",
+      "x": 0.433,
+      "y": 0.461,
+      "label": "オイルフィラーキャップ"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "引き抜く",
+      "torque": "",
+      "x": 0.633,
+      "y": 0.811,
+      "label": "オイルレベルゲージ"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil3",
+   "file": "oil3",
+   "data": {
+    "kind": "photo",
+    "at": 1796539202000,
+    "shot": 1796539202000,
+    "by": "",
+    "bytes": 68352,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "ドレンボルトをゆるめる",
+    "cap": "オイルパンの車両後ろ側にドレンボルト、車両前側にオイルフィルターがある。14mmのメガネレンチでゆるめ、最後は手で回して廃油受けに落とす。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 40,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "14mm (M14×1.5)",
+      "torque": "35N·m",
+      "x": 0.475,
+      "y": 0.698,
+      "label": "ドレンボルト"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "KTC AVSA-067",
+      "torque": "14N·m",
+      "x": 0.475,
+      "y": 0.398,
+      "label": "オイルフィルター"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil4",
+   "file": "oil4",
+   "data": {
+    "kind": "photo",
+    "at": 1796539203000,
+    "shot": 1796539203000,
+    "by": "",
+    "bytes": 74549,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "オイルフィルター交換",
+    "cap": "新しいフィルターのゴムパッキンに新しいオイルを塗り、手で回す。パッキンが当たったところから3/4回転、またはトルクレンチで14N·m。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 60,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "KTC AVSA-067",
+      "torque": "14N·m",
+      "x": 0.503,
+      "y": 0.5,
+      "label": "オイルフィルター"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil5",
+   "file": "oil5",
+   "data": {
+    "kind": "photo",
+    "at": 1796539204000,
+    "shot": 1796539204000,
+    "by": "",
+    "bytes": 67624,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "ドレンボルトを締める",
+    "cap": "ガスケットは毎回新品にする。手でねじ込んでから、14mmのソケットとトルクレンチで35N·m。オイルパンはアルミなので締めすぎない。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 70,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "14mm (M14×1.5)",
+      "torque": "35N·m",
+      "x": 0.592,
+      "y": 0.472,
+      "label": "ドレンボルト"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "新品に交換",
+      "torque": "",
+      "x": 0.317,
+      "y": 0.556,
+      "label": "ドレンガスケット (09168-14015)"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil6",
+   "file": "oil6",
+   "data": {
+    "kind": "photo",
+    "at": 1796539205000,
+    "shot": 1796539205000,
+    "by": "",
+    "bytes": 69244,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "オイル量の確認",
+    "cap": "まず9割ほど入れてゲージで確かめ、エンジンを少し回して止め、数分待ってからもう一度見る。上限の印を超えないように足す。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 110,
+    "mk": "done",
+    "marks": [],
+    "facts": [
+     {
+      "ai": true,
+      "k": "オイル量 (オイルのみ)",
+      "v": "3.7L"
+     },
+     {
+      "ai": true,
+      "k": "オイル量 (フィルターも交換)",
+      "v": "3.9L"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br1",
+   "file": "br1",
+   "data": {
+    "kind": "photo",
+    "at": 1796539206000,
+    "shot": 1796539206000,
+    "by": "",
+    "bytes": 120382,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "作業前の確認: 規定値と用意するもの",
+    "cap": "ブレーキフルード交換で使う数値のまとめ。ブリーダーの値と順番は後継のZC33Sの情報で、ZC32Sの値は整備書で確かめる。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 10,
+    "mk": "done",
+    "marks": [],
+    "facts": [
+     {
+      "ai": true,
+      "k": "交換する順番",
+      "v": "左後 → 右前 → 右後 → 左前 (ZC33Sの情報)"
+     },
+     {
+      "ai": true,
+      "k": "ブリーダースクリュー",
+      "v": "10mm ・ 8.3N·m (ZC33Sの情報)"
+     },
+     {
+      "ai": true,
+      "k": "ホイールナット",
+      "v": "19mm (M12×1.25) ・ 85N·m"
+     },
+     {
+      "ai": true,
+      "k": "最低人数",
+      "v": "2人"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br2",
+   "file": "br2",
+   "data": {
+    "kind": "photo",
+    "at": 1796539207000,
+    "shot": 1796539207000,
+    "by": "",
+    "bytes": 75684,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "交換する車輪の順番",
+    "cap": "左後、右前、右後、左前の順に1輪ずつ行う。ZC33Sの整備書の順として紹介されている順番なので、ZC32Sでも同じかは整備書で確かめる。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 20,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "10mm",
+      "torque": "8.3N·m",
+      "x": 0.317,
+      "y": 0.756,
+      "label": "左後のブリーダー (1番目)"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "10mm",
+      "torque": "8.3N·m",
+      "x": 0.683,
+      "y": 0.322,
+      "label": "右前のブリーダー (2番目)"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "10mm",
+      "torque": "8.3N·m",
+      "x": 0.683,
+      "y": 0.756,
+      "label": "右後のブリーダー (3番目)"
+     },
+     {
+      "ai": true,
+      "n": 1,
+      "size": "10mm",
+      "torque": "8.3N·m",
+      "x": 0.317,
+      "y": 0.322,
+      "label": "左前のブリーダー (4番目)"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br3",
+   "file": "br3",
+   "data": {
+    "kind": "photo",
+    "at": 1796539208000,
+    "shot": 1796539208000,
+    "by": "",
+    "bytes": 55527,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "リザーバータンクの確認",
+    "cap": "作業中にタンクが空になると空気を吸ってやり直しになる。半分まで減ったら足し、最後にMAXまで入れる。フルードは塗装を傷めるので、こぼれたらすぐ拭く。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 30,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "DOTの表示を確認",
+      "torque": "",
+      "x": 0.5,
+      "y": 0.211,
+      "label": "リザーバータンクのキャップ"
+     }
+    ],
+    "facts": [
+     {
+      "ai": true,
+      "k": "補充の目安",
+      "v": "半分まで減ったら足す。最後はMAXまで"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br4",
+   "file": "br4",
+   "data": {
+    "kind": "photo",
+    "at": 1796539209000,
+    "shot": 1796539209000,
+    "by": "",
+    "bytes": 69373,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "ブリーダーにホースをつなぐ",
+    "cap": "キャリパーのブリーダースクリューに10mmのメガネレンチをかけてから、透明ホースをさして受けボトルへ。ゆるめるのは少しだけでよい。締めるときは8.3N·m。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 50,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 1,
+      "size": "10mm",
+      "torque": "8.3N·m",
+      "x": 0.593,
+      "y": 0.244,
+      "label": "ブリーダースクリュー"
+     }
+    ],
+    "facts": [],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br5",
+   "file": "br5",
+   "data": {
+    "kind": "photo",
+    "at": 1796539210000,
+    "shot": 1796539210000,
+    "by": "",
+    "bytes": 99926,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "古いフルードを抜く (2人で声をかけ合う)",
+    "cap": "ペダル係が踏んで保つ、ブリーダー係がゆるめて締める、ペダルを戻す、のくり返し。ホースを通るフルードがきれいになり、泡も出なくなったら次の車輪へ。踏む間隔は1秒以上あける。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 60,
+    "mk": "done",
+    "marks": [],
+    "facts": [
+     {
+      "ai": true,
+      "k": "ペダルを踏む間隔",
+      "v": "1秒以上あける"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-br6",
+   "file": "br6",
+   "data": {
+    "kind": "photo",
+    "at": 1796539211000,
+    "shot": 1796539211000,
+    "by": "",
+    "bytes": 67530,
+    "w": 1200,
+    "h": 900,
+    "text": "",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "ホイールを戻して締める",
+    "cap": "ホイールナットは対角の順に少しずつ締め、最後にトルクレンチで85N·m。そのあとペダルの踏みごたえと、ブリーダーまわりの漏れを確かめる。",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "issue": "",
+    "reply": "",
+    "ord": 110,
+    "mk": "done",
+    "marks": [
+     {
+      "ai": true,
+      "n": 5,
+      "size": "19mm (M12×1.25)",
+      "torque": "85N·m",
+      "x": 0.5,
+      "y": 0.344,
+      "label": "ホイールナット"
+     }
+    ],
+    "facts": [
+     {
+      "ai": true,
+      "k": "ホイールナット",
+      "v": "19mm (M12×1.25) ・ 85N·m ・ 5本"
+     }
+    ],
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-oil-src",
+   "data": {
+    "kind": "text",
+    "at": 1796539260000,
+    "by": "",
+    "text": "調べたページ (2026-12-06)\n・瀬戸自動車「スイフトスポーツ【ZC32S】のエンジンオイル交換方法」: ドレンボルト14mm・35N·m、フィルター14N·mまたは3/4回転、オイル量3.7L/3.9L、粘度、ガスケット品番、カップレンチ、フィルターとドレンの位置 https://www.seto-automotive.com/\n・くるまニア「CBA-ZC32Sスイフトスポーツ エンジンオイル交換」: オイル量 https://kuruma-nia.com/\n・Torino Cars のZC32S作業記事: 手順の流れ。ドレンボルトを40N·mで締めた例 https://www.torino-cars.com/blog/2021/11/22205/\n・スズキスポーツレーシング「オイルドレンボルト」: M14×1.5、アルミオイルパンは35N·m https://www.suzukisport-racing.com/ss_racing/oil_drain_bolt/index.html\n・Yahoo!知恵袋: ZC32Sのドレンボルトは35N·m https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q13261454173\n見つからなかったもの: ジャッキアップポイントの位置、アンダーカバーの有無、フィラーキャップとレベルゲージの正確な位置。",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "エンジンオイル交換",
+    "day": "ref",
+    "part": "",
+    "cap": "調べたページの一覧",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "ref": true
+   }
+  },
+  {
+   "path": "items/ref-brake-src",
+   "data": {
+    "kind": "text",
+    "at": 1796539260000,
+    "by": "",
+    "text": "調べたページ (2026-12-06)\n・個人サイト「ZC33S ブレーキフルード交換方法」: 順番 左後→右前→右後→左前、ブリーダー10mm、後輪ディスク8.3N·m、2人作業、注意点 http://typlus5638.g1.xrea.com/SS_Brakefluid.html\n・個人ブログ「スイフトスポーツ ZC33S ブレーキフルード交換」: 順番、10mm、8.3N·m、タンクを空にしない https://www.nobusan1975.com/brakeclutchfluidkoukann/\n・くるまライフハック「ホイールナット締め付けトルク一覧表」: スイフトは72系まで85N·m、二面幅19mm、M12×1.25 https://kuruma-lifehack.com/wheel-nut-torque-j-car/\n注意: ZC32S専用のブレーキフルード交換・エア抜きの資料は見つからなかった。ブリーダーのサイズ・トルクと順番は後継のZC33Sの情報。Yahoo!知恵袋にはZC32Sのホイールナットを86N·mとする回答もある https://detail.chiebukuro.yahoo.co.jp/qa/question_detail/q10278893810\nフルードの種類 (DOT3かDOT4) と前輪ブリーダーのトルクは未確認。",
+    "cat": "seibi",
+    "carId": "zc32s",
+    "work": "ブレーキフルード交換",
+    "day": "ref",
+    "part": "",
+    "cap": "調べたページの一覧",
+    "capAi": true,
+    "ai": "done",
+    "ok": true,
+    "conf": 1,
+    "ref": true
+   }
+  }
+ ]
+}

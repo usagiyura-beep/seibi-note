@@ -149,6 +149,7 @@ h3{font-size:16px;font-weight:900;margin:16px 0 4px}
 .book{text-align:left;padding:0;overflow:hidden;border-radius:6px 10px 10px 6px;border-left:8px solid var(--ink);display:grid;font-weight:500}
 .book.hasdraft{border-left-color:var(--red)}
 .book img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
+.kbox{border:2px solid var(--line);border-radius:14px;padding:10px 12px 0;margin-top:12px}.kbox h3{margin:0;font-size:20px}.kbox h3 span{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:2px}.kbox .shelf{border-bottom:0;padding-bottom:12px}
 .big.tempb{border-style:dashed}.big.tempb small b{color:var(--red)}.book.tmp{border-style:dashed;border-left-style:solid;border-left-color:var(--mute)}
 .revbox{border:2px dashed var(--ink);border-radius:14px;padding:12px;display:grid;gap:8px;margin:10px 0}.revbox b{font-size:18px}
 .book div{padding:8px 10px 10px}.book strong{display:block;line-height:1.3}.book small{font-size:13px;color:var(--mute)}
@@ -841,20 +842,26 @@ function viewShelf(v){
   const every=books(),bs=every.filter(b=>b.rev),tmp=every.filter(b=>!b.rev),norm=x=>x.toUpperCase();
   const photos=S.items.filter(i=>i.kind==='photo'),bytes=photos.reduce((s,i)=>s+(i.bytes||0),0);
   const kinds=new Map();for(const b of bs){const k=kindOf(b),e=kinds.get(norm(k))||{key:norm(k),name:k||'車未設定',books:[],cars:new Set()};e.books.push(b);const cn=carName(b.carId);if(cn)e.cars.add(cn);kinds.set(norm(k),e)}
+  /* 車種の枠: 登録してある車は、確認済みの本がまだなくても本棚に枠を出す。仮の本棚も同じ車種の枠に分ける */
+  for(const c of S.cars){const k=String(c.model||c.name||'').trim();if(!k)continue;const e=kinds.get(norm(k))||{key:norm(k),name:k,books:[],cars:new Set()};if(c.name)e.cars.add(c.name);kinds.set(norm(k),e)}
+  const tks=new Map();for(const b of tmp){const k=kindOf(b)||'車未設定',e=tks.get(norm(k))||{key:norm(k),name:k,books:[],cars:new Set()};e.books.push(b);const cn=carName(b.carId);if(cn)e.cars.add(cn);tks.set(norm(k),e)}
+  const waitN=k=>tks.get(k)?.books.length||0,toTemp=()=>{S.temp=true;render();top()};
   const kind=S.sc!=null?kinds.get(S.sc):null;if(!kind){S.sc=null;S.sw=null}
   const top=()=>{$('#main').scrollTop=0};
   if(S.temp&&!tmp.length)S.temp=false;
   if(S.temp){
     v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.temp=false;render();top()}},'← 本棚へ戻る')),
       h('h2',{class:'bk'},'仮の本棚',h('span',null,'確認待ち '+tmp.length+'冊。AIが仕分けた記録は、まずここに入ります。開いて中身を確かめ、名前を入れると本棚に入ります。')),
-      h('div',{class:'shelf'},tmp.map(b=>bookCard(b,b.work,carName(b.carId)||'車未設定'))));
+      ...[...tks.values()].map(e=>h('section',{class:'kbox'},h('h3',null,e.name,h('span',null,[[...e.cars].filter(c=>c!==e.name).join('、'),'確認待ち '+e.books.length+'冊'].filter(Boolean).join(' ・ '))),
+        h('div',{class:'shelf'},e.books.map(b=>bookCard(b,b.work,carName(b.carId)||'車未設定'))))));
     return;
   }
   if(!kind){
     v.append(h('h2',{style:'margin-top:4px'},'本棚',h('span',null,'車種を選ぶ')));
-    if(!bs.length)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'本棚は空です':'読み込み中…'),S.loaded?(tmp.length?'下の「仮の本棚」の記録を確かめて名前を入れると、車種と作業ごとにここに並びます。':'ホームで整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、車種と作業ごとにここに並びます。関係ない写真は入りません。'):''));
+    if(kinds.size&&!bs.length&&S.loaded)v.append(h('p',{class:'time',style:'margin:6px 0 0'},'確認済みの本はまだありません。'+(tmp.length?'「仮の本棚」の記録を確かめて名前を入れると、車種の枠に入ります。':'整備の写真を送ると、まず仮の本棚に入ります。')));
+    if(!kinds.size)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'本棚は空です':'読み込み中…'),S.loaded?(tmp.length?'下の「仮の本棚」の記録を確かめて名前を入れると、車種と作業ごとにここに並びます。':'ホームで整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、車種と作業ごとにここに並びます。関係ない写真は入りません。'):''));
     v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},[...kinds.values()].map(e=>{const cars=[...e.cars].filter(c=>c!==e.name),works=new Set(e.books.map(b=>b.work)).size;
-      return h('button',{type:'button',class:'big',onclick:()=>{S.sc=e.key;S.sw=null;render();top()}},e.name,h('small',null,[cars.join('、'),works+'作業',e.books.length+'冊'].filter(Boolean).join(' ・ ')))}),
+      return h('button',{type:'button',class:'big',onclick:()=>{S.sc=e.key;S.sw=null;render();top()}},e.name,h('small',null,[cars.join('、'),e.books.length?works+'作業 ・ '+e.books.length+'冊':'まだ本がありません',waitN(e.key)&&'仮の本棚に '+waitN(e.key)+'冊'].filter(Boolean).join(' ・ ')))}),
       tmp.length>0&&h('button',{type:'button',class:'big tempb',onclick:()=>{S.temp=true;render();top()}},'仮の本棚',h('small',null,h('b',null,'確認待ち '+tmp.length+'冊'),'。確かめて名前を入れると本棚に入ります'))));
     const n=k=>S.items.filter(x=>x.cat===k&&!x.ref).length,go=k=>()=>{S.filter=k;location.hash='#chat'};
     v.append(h('h2',null,'伝言・その他'),h('div',{class:'pick2',style:'margin-top:8px'},h('button',{type:'button',onclick:go('dengon')},'伝言 '+n('dengon')+'件を見る'),h('button',{type:'button',onclick:go('other')},'その他 '+n('other')+'件を見る')),
@@ -870,6 +877,9 @@ function viewShelf(v){
       h('h2',{class:'bk'},kind.name,h('span',null,'作業内容を選ぶ')),
       h('div',{class:'top',style:'min-height:0;margin-top:8px'},[...works].map(([w,list])=>h('button',{type:'button',class:'big',onclick:()=>{if(list.length===1)S.book=list[0].key;else S.sw=w;render();top()}},w,
         h('small',null,[list.length+'冊',list.some(b=>!b.ref)&&'最新 '+list.find(b=>!b.ref).day.slice(5).replace('-','/'),list.some(b=>b.ref)&&'手順書あり'].filter(Boolean).join(' ・ '))))));
+    const wn=waitN(kind.key);
+    if(!works.size)v.append(h('div',{class:'empty'},h('strong',null,'この車種の本は、まだありません'),wn?'仮の本棚に、確認待ちの記録が'+wn+'冊あります。確かめて名前を入れると、ここに並びます。':'この車の整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、ここに並びます。'));
+    if(wn)v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big tempb',onclick:toTemp},'仮の本棚',h('small',null,h('b',null,kind.name+' の確認待ち '+wn+'冊'),'。確かめて名前を入れると本棚に入ります'))));
     return;
   }
   v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.sw=null;render();top()}},'← 作業内容を選び直す')),
