@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="48fe4a8cd9"</script>
+<script>window.SEIBI_B="07f9dcf477"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -169,6 +169,7 @@ footer input[type=text],footer .send{min-height:56px}
 .cd .bar{position:absolute;left:-3px;right:-3px;bottom:-6px;height:2px;background:var(--ink);border-radius:2px;pointer-events:none}.cd .bar.l1{bottom:-10px}.cd .bar.s{left:8px}.cd .bar.e{right:8px}.calrow.thin{grid-template-columns:minmax(0,1fr);border-width:1px;padding:8px 12px}
 .caltd{display:flex;justify-content:flex-end;margin:-2px 0 10px}.caltd button{min-height:44px;font-size:15px;font-weight:700;padding:4px 14px;border:2px solid var(--red);border-radius:12px;display:inline-flex;align-items:center;gap:8px}.caltd button i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}
 .cd.today::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--red) 5px 6.5px);opacity:.6}.cd.has.today[aria-pressed=true]::after{background:repeating-linear-gradient(135deg,transparent 0 5px,#fff 5px 6.5px);opacity:.5}.cd b,.cd small,.cd .du{position:relative;z-index:1}.cd.today:not(.has){color:var(--ink);font-weight:900}
+.callg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:12px;color:var(--mute)}.callg span{display:inline-flex;align-items:center;gap:5px}.callg i{width:14px;height:14px;border-radius:4px;box-sizing:border-box}.callg i.k{background:var(--ink)}.callg i.g{border:2px solid #17c964;background:#17c96433}.callg i.r{border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}
 .cd.due{border:2px solid #17c964}.cd.today{border-color:var(--red)}.cd .du{font-style:normal;font-size:10px;font-weight:900;line-height:1.35;padding:0 4px;margin-top:1px;border-radius:5px;background:#17c964;color:#03230f}.cd .du.dn{background:var(--bg);color:#0e8f47;box-shadow:inset 0 0 0 1.5px #17c964}
 .calrow.due{border:2px solid #17c964;background:#17c9641c}.calrow.due.dn{background:transparent;opacity:.8}.duc{display:inline-block;font-size:12px;font-weight:900;border-radius:5px;padding:0 6px;margin-right:6px;line-height:1.5;background:#17c964;color:#03230f}
 .dulist{display:grid;gap:6px;margin-top:18px}.dulist h3{margin:0}.dulist button{display:grid;gap:2px;text-align:left;width:100%;padding:8px 12px;border:1px solid var(--line);border-left:6px solid #17c964;border-radius:12px;font-weight:500}.dulist button small{font-size:13px;color:var(--mute)}.dulist button small.late{color:var(--red);font-weight:700}
@@ -238,11 +239,12 @@ h3{font-size:16px;font-weight:900;margin:16px 0 4px}
 @keyframes s{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
 @media(max-width:520px){footer{grid-template-columns:minmax(0,1fr) auto}h1 small{display:none}h1{font-size:17px}.mk .g{grid-template-columns:1fr 1fr .6fr}.mk .g label:first-child{grid-column:1/-1}}
 /* 手袋でも押せるよう、切り替えは横いっぱいに広げて中央でも押せるようにする */
-@media(max-width:520px){header{padding:6px max(3vw,10px)}h1{display:none}nav{margin:0;flex:1}nav a{flex:1;justify-content:center;min-height:52px;font-size:17px;padding:8px 4px}}
+@media(max-width:520px){header{padding:6px max(3vw,10px)}h1{display:none}nav{margin:0;flex:1}nav a{flex:1 1 auto;justify-content:center;min-height:52px;font-size:17px;padding:8px 4px}}
+@media(max-width:400px){nav a{font-size:16px;padding:8px 3px}}@media(max-width:350px){nav a{font-size:14px;padding:8px 2px}body.chatv nav a,body.mini nav a{font-size:13px;padding:2px 3px}}
 </style>
 </head>
 <body>
-<header><h1>整備ノート<small>試用版</small></h1><nav><a href="#top" id="t-top">ホーム</a><a href="#chat" id="t-chat">やりとり</a><a href="#shelf" id="t-shelf">本棚</a><a href="#todo" id="t-todo" hidden>順位表</a></nav></header>
+<header><h1>整備ノート<small>試用版</small></h1><nav><a href="#top" id="t-top">ホーム</a><a href="#chat" id="t-chat">やりとり</a><a href="#shelf" id="t-shelf">本棚</a><a href="#todo" id="t-todo" hidden>順位表</a><a href="#cal" id="t-cal">カレンダー</a></nav></header>
 <div id="note" role="status">準備中です…</div>
 <div class="job" id="job" style="display:none"><button id="jobgo" type="button">作業を始める (何の作業かを教える)</button></div>
 <button class="jobon" id="jobon" type="button" style="display:none"><span><b id="jobname"></b><span class="time" id="jobtime"></span></span><i>終える</i></button>
@@ -882,7 +884,7 @@ function finalBox(b){
 function viewChat(){
   const v=$('#view');v.replaceChildren();
   if(S.room==='all')return viewRoom(v);
-  v.append(h('div',{class:'chips'},[['all','すべて'],['seibi','整備記録'],['dengon','伝言'],['other','その他']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(S.filter===k),onclick:()=>{S.filter=k;render(true)}},t))));
+  v.append(h('div',{class:'chips'},[['all','すべて'],['cal','カレンダー'],['dengon','伝言'],['other','その他']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(S.filter===k),onclick:()=>{if(k==='cal'){S.filter='all';location.hash='#cal';return}S.filter=k;render(true)}},t))));
   if(S.filter==='seibi')return viewCal(v);
   const own=it=>!it.ref&&!it.man&&mine(it),list=S.items.filter(it=>own(it)&&(S.filter==='all'||it.cat===S.filter));
   /* 作業の開始・終了は、自分が入っている作業・自分が始めた作業・自分の写真が入っている作業だけ。全部は「みんなのやりとり」に出る */
@@ -910,7 +912,7 @@ function viewRoom(v){
   for(const t of pend)v.append(sending(t));
   const m=Math.max(0,...list.map(i=>i.at));if(S.loaded&&m>S.seen){S.seen=m;try{localStorage.setItem('seibi-seen',String(m))}catch{}}
 }
-/* やりとりの「整備記録」だけはカレンダー方式: 月の表で作業のあった日が分かり、日を押すとその日の記録が出る。ネットで調べた手順書は日付がないので出さない */
+/* カレンダー (上の欄の5つ目。ライカさんの呼び名は「カレンダー」): 月の表で作業のあった日が分かり、日を押すとその日の記録が出る。ネットで調べた手順書は日付がないので出さない */
 function viewCal(v){
   const days=new Map(),at=d=>{if(!days.has(d))days.set(d,{books:[],jobs:[],bars:[],dues:[]});return days.get(d)},today=dkey(Date.now());
   for(const b of books())if(!b.ref&&b.day.length===10)at(b.day).books.push(b);
@@ -933,7 +935,8 @@ function viewCal(v){
   const inMonth=all.filter(d=>d.startsWith(S.cal)).length,dueIn=dueDays.filter(d=>d.startsWith(S.cal)).reduce((x,d)=>x+days.get(d).dues.length,0);
   v.append(h('div',{class:'calh'},h('button',{type:'button','aria-label':'前の月',onclick:go(-1)},'←'),h('strong',null,y+'年'+m+'月',h('small',null,(inMonth?'作業のあった日 '+inMonth+'日':'この月の整備記録はありません')+(dueIn?' ・ 期日 '+dueIn+'件':''))),h('button',{type:'button','aria-label':'次の月',onclick:go(1)},'→')),
     (t=>h('div',{class:'caltd'},h('button',{type:'button','aria-label':'今日の日付に移る',onclick:()=>{S.cal=today.slice(0,7);S.cday=today;S.calGo=false;render(true)}},h('i',{'aria-hidden':'true'}),'今日 '+(t.getMonth()+1)+'/'+t.getDate()+' ('+'日月火水木金土'[t.getDay()]+') へ')))(new Date()),
-    h('div',{class:'cal'},['日','月','火','水','木','金','土'].map(w=>h('i',null,w)),cells));
+    h('div',{class:'cal'},['日','月','火','水','木','金','土'].map(w=>h('i',null,w)),cells),
+    h('div',{class:'callg'},h('span',null,h('i',{class:'k'}),'作業のあった日'),h('span',null,h('i',{class:'g'}),'仕事の期日'),h('span',null,h('i',{class:'r'}),'今日')));
   const e=S.cday&&days.get(S.cday),det=h('div',{class:'cald'});v.append(det);
   if(S.cday){const dt=new Date(S.cday+'T00:00');det.append(h('h3',null,(dt.getMonth()+1)+'月'+dt.getDate()+'日 ('+'日月火水木金土'[dt.getDay()]+') の整備記録'))}
   const du=e?e.dues:[];
@@ -1834,11 +1837,11 @@ function openTodo(t,keep){
   const paintLv=()=>lvBox.replaceChildren(...[[1,'やさしい'],[2,'ふつう'],[3,'むずかしい']].map(([n,l])=>h('button',{type:'button','aria-pressed':String(d.lv===n),onclick:()=>{d.lv=n;paintLv()}},h('span',{class:'stars',style:'color:inherit;display:block'},STAR(n)),l)));
   if(!carName(d.carId)){const c=carIn(other.value||d.work);d.carId=c?c.id:'';d.auto=!!c}
   other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;d.auto=true;paintCars()}paintWorks();paintRef()});paintCars();paintWorks();paintLv();paintRef();
-  /* 期日: 日付の欄と、よく使う日のボタン。入れた期日は、やりとりの「整備記録」のカレンダーに緑で出る */
+  /* 期日: 日付の欄と、よく使う日のボタン。入れた期日は、カレンダーに緑で出る */
   const dueBox=h('div',{style:'display:grid;gap:6px'}),dayAdd=n=>{const x=new Date();x.setDate(x.getDate()+n);return dkey(x)};
   const paintDue=()=>{const v=isDay(due.value)?due.value:'',dt=v&&new Date(v+'T00:00');
     dueBox.replaceChildren(h('div',{class:'wk'},[['今日',0],['1週間後',7],['2週間後',14],['1か月後',30]].map(([t,n])=>h('button',{type:'button','aria-pressed':String(v===dayAdd(n)),onclick:()=>{due.value=dayAdd(n);paintDue()}},t)),h('button',{type:'button','aria-pressed':String(!v),onclick:()=>{due.value='';paintDue()}},'期日なし')),
-      h('div',{class:'time'},v?'期日: '+(dt.getMonth()+1)+'月'+dt.getDate()+'日 ('+'日月火水木金土'[dt.getDay()]+')。やりとりの「整備記録」のカレンダーに緑で出ます。'+(v<dkey(Date.now())?' 今日より前の日です。':''):'期日を入れると、やりとりの「整備記録」のカレンダーに緑で出ます。'))};
+      h('div',{class:'time'},v?'期日: '+(dt.getMonth()+1)+'月'+dt.getDate()+'日 ('+'日月火水木金土'[dt.getDay()]+')。カレンダーに緑で出ます。'+(v<dkey(Date.now())?' 今日より前の日です。':''):'期日を入れると、カレンダーに緑で出ます。'))};
   due.addEventListener('input',paintDue);due.addEventListener('change',paintDue);paintDue();
   /* mk=true: この仕事を保存してから、本棚の「作業の工程を作る」に進む (できた工程の本が、この仕事の参照になる) */
   const save=mk=>guard(async()=>{const work=other.value.trim()||d.work;if(!work){msg.textContent='何の作業かを選ぶか、書いてください。';return}
@@ -1952,11 +1955,11 @@ function viewGuide(v,j){
 fillWorks();
 
 const FAM=['shelf','pick','same','guide','all'];
-const viewNow=()=>{const k=location.hash.slice(1);return k==='chat'||(k==='todo'&&S.exec)||FAM.includes(k)?k:'top'};
+const viewNow=()=>{const k=location.hash.slice(1);return k==='chat'||k==='cal'||(k==='todo'&&S.exec)||FAM.includes(k)?k:'top'};
 function render(toEnd){
   const view=viewNow(),main=$('#main'),fam=FAM.includes(view),j=activeJob(),on=!!j;
   const near=main.scrollHeight-main.scrollTop-main.clientHeight<160;
-  $('#t-top').toggleAttribute('aria-current',view==='top');$('#t-chat').toggleAttribute('aria-current',view==='chat');$('#t-shelf').toggleAttribute('aria-current',fam);$('#t-todo').hidden=!S.exec;$('#t-todo').toggleAttribute('aria-current',view==='todo');
+  $('#t-top').toggleAttribute('aria-current',view==='top');$('#t-chat').toggleAttribute('aria-current',view==='chat');$('#t-shelf').toggleAttribute('aria-current',fam);$('#t-todo').hidden=!S.exec;$('#t-todo').toggleAttribute('aria-current',view==='todo');$('#t-cal').toggleAttribute('aria-current',view==='cal');
   const all=view==='chat'&&S.room==='all',cal=view==='chat'&&!all&&S.filter==='seibi',un=unread();if(un&&!all)$('#t-chat').dataset.n=String(un);else delete $('#t-chat').dataset.n;
   $('#txt').placeholder=all?'みんなへの伝言を書く':'自分のメモ・質問を書く';
   const rm=$('#rooms');rm.style.display=view==='chat'?'':'none';document.body.classList.toggle('pub',all);document.body.classList.toggle('chatv',view==='chat');
@@ -1972,6 +1975,7 @@ function render(toEnd){
   if(view==='chat'){viewChat();if(cal){if(toEnd)main.scrollTop=0}else if(toEnd||near)requestAnimationFrame(()=>{main.scrollTop=main.scrollHeight})}
   else if(view==='top')viewTop();
   else if(view==='todo'){v.replaceChildren();viewTodo(v)}
+  else if(view==='cal'){v.replaceChildren();viewCal(v)}
   else{
     v.replaceChildren();const b=S.book&&books().find(x=>x.key===S.book);
     if(b)viewBook(v,b);
