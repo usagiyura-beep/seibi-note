@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="aba6e299b7"</script>
+<script>window.SEIBI_B="79e2e53fc3"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -1712,13 +1712,13 @@ function viewBook(v,b){
     h('h2',{class:'bk'},b.work,h('span',null,(carName(b.carId)||'車未設定')+' ・ '+(b.ref?'ネットで調べた手順書':b.man?(allAi(b)?'AIが作った工程の案':'部員が作った工程'):b.day.replace(/-/g,'/'))+' ・ '+bookCount(b))));
   v.append(b.rev?h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'meta'},h('span',{class:'okc'},'監修'),b.rev.by,h('span',{class:'time'},' '+hm(b.rev.at)+' に確認')),
       h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{for(const r of S.revs.filter(r=>r.key===b.key))await store.del('revs',r.id)})},'仮の本棚に戻す'))
-    :h('div',{class:'revbox'},h('b',null,'仮の本棚の記録です'),h('div',{class:'time'},b.ref?'AIがネットで調べて作った手順書で、まだだれも確かめていません。中身を確かめたら、名前を入れて本棚に入れてください。':b.man?(allAi(b)?'AIが作った工程の案で、まだだれも確かめていません。中身を確かめて、ちがうところを「直す」で書き直してから、名前を入れて本棚に入れてください。':'部員が書いた工程で、まだ本棚に入っていません。工程を書き終えたら、中身を確かめて、名前を入れて本棚に入れてください。本棚に入れたあとも、工程は足したり直したりできます。'):'AIが仕分けた記録で、まだだれも確かめていません。写真の並び・説明・まとめを見て、合っていれば名前を入れて本棚に入れてください。直すところは各写真の「直す」で直せます。'),
+    :h('div',{class:'revbox'},h('b',null,'仮の本棚の記録です'),h('div',{class:'time'},b.ref?'AIがネットで調べて作った手順書で、まだだれも確かめていません。中身を確かめたら、名前を入れて本棚に入れてください。':b.man?(allAi(b)?'AIが作った工程の案で、まだだれも確かめていません。中身を確かめて、ちがうところを「直す」で書き直してから、名前を入れて本棚に入れてください。':'部員が書いた工程で、まだ本棚に入っていません。工程を書き終えたら、中身を確かめて、名前を入れて本棚に入れてください。本棚に入れたあとで直すときは、「仮の本棚に戻す」を押してから直します。'):'AIが仕分けた記録で、まだだれも確かめていません。写真の並び・説明・まとめを見て、合っていれば名前を入れて本棚に入れてください。直すところは各写真の「直す」で直せます。'),
       h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'確認して本棚に入れる'))));
   v.append(fixBox(b));
-  if(b.ref)v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:'ai'},h('span',{class:'aic'},'AI'),'ネットで調べて作った手順書です。図は位置関係を示す模式図で、実物の写真ではありません。青い数値は未確認なので、作業の前に整備書で確かめてください。確かめた値は「直す」から確認済み (黒) にできます。')));
+  if(b.ref)v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:'ai'},h('span',{class:'aic'},'AI'),'ネットで調べて作った手順書です。図は位置関係を示す模式図で、実物の写真ではありません。青い数値は未確認なので、作業の前に整備書で確かめてください。'+(b.rev?'直すときは、上の「仮の本棚に戻す」を押してから直します。':'確かめた値は「直す」から確認済み (黒) にできます。'))));
   if(b.man){const ws=[...new Set(b.items.filter(i=>!i.fxn).map(i=>i.who).filter(w=>w&&w!=='AI'))],na=b.items.filter(i=>i.fxn).length,aa=allAi(b);
     v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:aa?'ai':''},h('span',{class:aa?'aic':'okc'},aa?'AI':'部員の工程'),aa?'AIが作った工程の案です。「直す」で書き直した工程は、部員の工程になります。':'部員が書いた工程です。'+(ws.length?'書いた人: '+ws.join('、')+'。':'')+(na?'AIが足した工程が'+na+'つあります。':'')),
-      h('div',{class:'time'},'同じ車 (なければ同じ車種) でこの作業を始めると、この工程が作業案内の手順になります'+(b.items.length>12?' (いまは12工程をこえているので、参考の記録として使います)':'')+'。順番は ↑ ↓ で入れ替え、「直す」で書き直せます。'),
+      h('div',{class:'time'},'同じ車 (なければ同じ車種) でこの作業を始めると、この工程が作業案内の手順になります'+(b.items.length>12?' (いまは12工程をこえているので、参考の記録として使います)':'')+(b.rev?'。直すときは、上の「仮の本棚に戻す」を押してから直します。':'。順番は ↑ ↓ で入れ替え、「直す」で書き直せます。')),
       h('div',{class:'row'},h('button',{type:'button',onclick:()=>openProcName(b)},'作業の名前・車を直す'))))}
   const j=jobOf(b.key),ts=b.items.filter(i=>!i.fin&&!i.fxn&&!i.net).map(when),t0=Math.min(...ts),t1=Math.max(...ts);
   if(!plain)v.append(h('div',{class:'row',style:'margin:6px 0'},j?h('div',{class:'meta'},j.end?['作業時間 '+span(dur(j)),h('span',{class:'time'},' '+hm(j.start)+'〜'+hm(j.end).split(' ')[1]+(j.people?' ・ '+j.people+'人':''))]:(j.pause?'中断中 ':'作業中 ')+hm(j.start)+'〜')
@@ -1738,18 +1738,18 @@ function viewBook(v,b){
   for(const it of b.items){for(const m of it.marks||[]){const k=[m.label,m.size,m.torque].join('|');if(spec(m)&&!seen.has(k)){seen.add(k);specs.push(m)}}for(const f of it.facts||[]){const k=f.k+'|'+f.v;if(!seen.has(k)){seen.add(k);facts.push(f)}}}
   if(specs.length)sum.append(...K(h('h3',null,'工具サイズと締め付けトルク'),foldList('bs'+b.key,specs.map(m=>h('div',{class:aiM(m)?'ai':''},h('span',{class:aiM(m)?'aic':'okc'},aiM(m)?'AI':'確認済'),h('b',null,m.label),' '+spec(m))),3)));
   if(facts.length)sum.append(...K(h('h3',null,b.ref?'規定値とメモ':'読み取った記録'),foldList('bf'+b.key,facts.map(f=>h('div',{class:f.ai?'ai':''},h('span',{class:f.ai?'aic':'okc'},f.ai?'AI':'確認済'),h('b',null,f.k),' '+f.v)),3)));
-  if(specs.some(aiM)||facts.some(f=>f.ai))sum.append(h('div',{class:'legend',style:'margin-top:8px'},b.ref?'青はAIがネットで調べて書いた値で、未確認です。整備書で確かめて「直す」から確認済みにすると黒になります。':'青はAIの書き込みで、数値は予想を含みます。整備書で確かめて「直す」から確認済みにすると黒になります。'));
+  if(specs.some(aiM)||facts.some(f=>f.ai))sum.append(h('div',{class:'legend',style:'margin-top:8px'},(b.ref?'青はAIがネットで調べて書いた値で、未確認です。':'青はAIの書き込みで、数値は予想を含みます。')+(b.rev?'作業の前に整備書で確かめてください。':'整備書で確かめて「直す」から確認済みにすると黒になります。')));
   if(b.notes.length)sum.append(...K(h('h3',null,b.ref?'調べたページ':'作業メモ'),foldList('bn'+b.key,b.notes.map(n=>foldText('bt'+n.id,(b.ref?'':hm(n.at)+' ')+n.text,b.ref?'font-size:13px;white-space:pre-wrap':null)),3)));
-  if(!plain)sum.append(...K(h('h3',null,'並び順'),h('div',{class:'time'},'写真は撮った順ではなく、AIが予想した作業手順の順に並べています。矢印で入れ替えられます。'),
-    h('div',{class:'row',style:'margin-top:6px'},sample&&!S.aiOff&&b.items.length>1&&h('button',{type:'button',disabled:S.sorting===b.key,onclick:()=>aiSort(b)},S.sorting===b.key?'並べ直しています…':'AIに全体を見て並べ直してもらう')),
+  if(!plain)sum.append(...K(h('h3',null,'並び順'),h('div',{class:'time'},'写真は撮った順ではなく、AIが予想した作業手順の順に並べています。'+(b.rev?'':'矢印で入れ替えられます。')),
+    !b.rev&&h('div',{class:'row',style:'margin-top:6px'},sample&&!S.aiOff&&b.items.length>1&&h('button',{type:'button',disabled:S.sorting===b.key,onclick:()=>aiSort(b)},S.sorting===b.key?'並べ直しています…':'AIに全体を見て並べ直してもらう')),
     tip?.err&&h('div',{class:'draft'},'並べ直せませんでした。あとでもう一度試してください。'),
     tip?.missing?.length>0&&h('div',{class:'ai'},h('span',{class:'aic'},'AI'),'撮っておくとよい工程: '+tip.missing.join('、'))));
   if(sum.childNodes.length)v.append(sum);
   b.items.forEach((it,i)=>v.append(h('div',{class:'page',id:'pg-'+it.id},
     h('div',{class:'step'},h('i',null,String(i+1)),h('span',null,it.part||'工程未設定'),!it.ok&&h('span',{class:'draft'},'下書き'),
-      h('span',{class:'sp'},h('button',{type:'button','aria-label':'前へ動かす',disabled:i===0,onclick:()=>move(b,i,-1)},'↑'),h('button',{type:'button','aria-label':'後ろへ動かす',disabled:i===b.items.length-1,onclick:()=>move(b,i,1)},'↓'),h('button',{type:'button',onclick:()=>it.man?openStep(b,it):openEdit(it.id)},'直す'))),
-    (!it.man||hasPic(it))&&photo(it,()=>it.man?openStep(b,it):openEdit(it.id)),netLine(it),it.cap&&h('div',{class:it.capAi?'ai':'',style:it.man?'white-space:pre-wrap':null},it.cap),(w=>{const lg=w.length&&w[w.length-1]?.classList?.contains('legend')?w.pop():null;return[foldList('pw'+it.id,w,3),lg]})(writing(it)),
-    (!it.man||hasPic(it))&&h('div',{class:'row'},drawBtn(it,true)),!b.rev&&netRow(it),it.fxn?h('div',{class:'time'},'AIが足した工程です。「直す」で書き直すと、部員の工程になります。'):!plain&&h('div',{class:'time'},it.net?(it.net.shelf?'本棚の写真':'ネットの写真'):'撮影 '+hm(when(it))))));
+      !b.rev&&h('span',{class:'sp'},h('button',{type:'button','aria-label':'前へ動かす',disabled:i===0,onclick:()=>move(b,i,-1)},'↑'),h('button',{type:'button','aria-label':'後ろへ動かす',disabled:i===b.items.length-1,onclick:()=>move(b,i,1)},'↓'),h('button',{type:'button',onclick:()=>it.man?openStep(b,it):openEdit(it.id)},'直す'))),
+    (!it.man||hasPic(it))&&photo(it,b.rev?null:()=>it.man?openStep(b,it):openEdit(it.id)),netLine(it),it.cap&&h('div',{class:it.capAi?'ai':'',style:it.man?'white-space:pre-wrap':null},it.cap),(w=>{const lg=w.length&&w[w.length-1]?.classList?.contains('legend')?w.pop():null;return[foldList('pw'+it.id,w,3),lg]})(writing(it)),
+    !b.rev&&(!it.man||hasPic(it))&&h('div',{class:'row'},drawBtn(it,true)),!b.rev&&netRow(it),it.fxn?h('div',{class:'time'},'AIが足した工程です。「直す」で書き直すと、部員の工程になります。'):!plain&&h('div',{class:'time'},it.net?(it.net.shelf?'本棚の写真':'ネットの写真'):'撮影 '+hm(when(it))))));
   if(b.man)v.append(h('div',{class:'row wide',style:'margin-bottom:16px'},h('button',{type:'button',class:'pri',style:'min-height:72px;font-size:21px',onclick:()=>openStep(b,null)},'＋ 次の工程を足す')));
   if(!b.rev)v.append(h('div',{class:'revbox'},h('div',{class:'time'},'ここまで確かめたら、名前を入れて本棚に入れてください。'),h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'確認して本棚に入れる'))));
 }
