@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="9b9ad62cb1"</script>
+<script>window.SEIBI_B="0dea4ec921"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -189,7 +189,7 @@ footer input[type=text],footer .send{min-height:56px}
 .gsteps li.ai::before{background:var(--ai)}.gsteps li div{grid-column:2;font-size:14px}.gsteps li .gpic,.gpic{grid-column:1/-1;display:grid;gap:4px;font-size:14px;font-weight:500;margin:4px 0 8px}.gpic .ph{border:1px solid var(--line)}.grest{display:grid;gap:8px}.aibox{border:2px solid var(--ai);border-radius:14px;padding:10px 12px;color:var(--ai);font-size:14px;display:grid;gap:4px;margin:8px 0}.aibox b{font-size:17px;display:flex;gap:6px;align-items:center}
 .who{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}.who b{display:block}.who button{min-height:52px;font-size:16px;padding:4px 14px;flex:none}
 .pick2 small{display:block;font-size:12px;font-weight:500;opacity:.75}
-.pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick2 button{min-height:60px;line-height:1.25;font-size:16px;padding:6px 8px;overflow-wrap:anywhere;word-break:auto-phrase;text-wrap:balance}.pick2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pick2 button.dash{border-style:dashed;color:var(--mute)}
+.pick2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick2 button{min-height:60px;line-height:1.25;font-size:16px;padding:6px 8px;overflow-wrap:anywhere;word-break:auto-phrase;text-wrap:balance}.pick2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pick2 button.dash{border-style:dashed;color:var(--mute)}.addw{border-style:dashed;min-height:52px;font-size:15px;font-weight:700;width:100%;overflow-wrap:anywhere}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h2{font-size:22px;font-weight:900;margin:22px 0 4px;line-height:1.2}
 h2 span{font-size:13px;font-weight:500;color:var(--mute);margin-left:8px}h2.bk span{display:block;margin:4px 0 0}
@@ -275,11 +275,11 @@ const NUM='①②③④⑤⑥⑦⑧';
 const GL='操作したところ',YL='ボルト・ナット',MM=[8,10,12,13,14,17,19,21,22,24],ACT={off:'外した',on:'取り付けた',lo:'ゆるめた',ti:'締めた',re:'抜いて差し直した',x:'そのほか'};
 /* 黄色の枠の「どうしたか」。そのほか (x) は自分で書いた言葉 (at)。規定トルクを聞くのは、取り付けた・締めた・そのほか のとき */
 const actOf=m=>m.act==='x'?(m.at||'そのほか'):ACT[m.act]||'',needTq=a=>a==='on'||a==='ti'||a==='x';
-const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0};
+const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0,works:[]};
 let db=null,assets=null,sample=null,uid=null,canImg=false;
 /* アプリ版 (claude.ai の外で動かす版) では、土台の app.js が window.SEIBI_APP を用意する: 使っている人の名前、通知の設定の欄、いま入っている作業の受け取り。claude.ai のデモでは null */
 const APP=window.SEIBI_APP||null;
-const mem={items:new Map(),cars:new Map(),jobs:new Map(),todos:new Map(),revs:new Map()};
+const mem={items:new Map(),cars:new Map(),jobs:new Map(),todos:new Map(),revs:new Map(),works:new Map()};
 try{S.exec=localStorage.getItem('seibi-exec')!=='0';S.by=localStorage.getItem('seibi-by')||'';S.me=localStorage.getItem('seibi-me')||'';S.my=localStorage.getItem('seibi-my')||'';S.seen=Number(localStorage.getItem('seibi-seen'))||0}catch{}
 if(APP?.name){S.me=S.me||APP.name;S.by=S.by||APP.name}
 try{Object.assign(S.job,JSON.parse(localStorage.getItem('seibi-job')||'{}'))}catch{}
@@ -293,7 +293,7 @@ const heldPend=()=>S.local.filter(t=>t.preset?.held);
 const names=v=>String(v||'').split(/[、,，・\/\s]+/).map(x=>x.trim().slice(0,20)).filter(Boolean).slice(0,12);
 const lst=(a,n,len)=>(Array.isArray(a)?a:[]).map(x=>str(x,len)).filter(Boolean).slice(0,n);
 const mins=n=>n>=60?Math.floor(n/60)+'時間'+(n%60?n%60+'分':''):n+'分';
-const pullMem=()=>{setItems([...mem.items].map(([id,d])=>({id,...d})).sort((a,b)=>a.at-b.at));S.cars=[...mem.cars].map(([id,d])=>({id,...d})).sort((a,b)=>a.at-b.at);S.jobs=[...mem.jobs].map(([id,d])=>({id,...d})).sort((a,b)=>a.start-b.start);S.todos=[...mem.todos].map(([id,d])=>({id,...d})).sort((a,b)=>a.rank-b.rank);S.revs=[...mem.revs].map(([id,d])=>({id,...d}));render()};
+const pullMem=()=>{setItems([...mem.items].map(([id,d])=>({id,...d})).sort((a,b)=>a.at-b.at));S.cars=[...mem.cars].map(([id,d])=>({id,...d})).sort((a,b)=>a.at-b.at);S.jobs=[...mem.jobs].map(([id,d])=>({id,...d})).sort((a,b)=>a.start-b.start);S.todos=[...mem.todos].map(([id,d])=>({id,...d})).sort((a,b)=>a.rank-b.rank);S.revs=[...mem.revs].map(([id,d])=>({id,...d}));S.works=[...mem.works].map(([id,d])=>({id,...d})).sort((a,b)=>a.at-b.at);fillWorks();render()};
 const store={
   async put(col,id,data){if(db)await db.doc(col+'/'+id).set(data);else{mem[col].set(id,data);pullMem()}},
   async patch(col,id,data){if(db)await db.doc(col+'/'+id).update(data);else{mem[col].set(id,{...mem[col].get(id),...data});pullMem()}},
@@ -457,7 +457,7 @@ async function classify(it,blob){
     '2. seibi か other かで迷ったら other にして、confidence を 0.5 以下にする。',
     '3. まず何が写っているかを具体的に見てから分類を決める。',
     '登録されている車: '+(S.cars.length?S.cars.map(c=>'「'+c.name+'」').join(' '):'(まだ登録なし)'),
-    '整備項目の例: '+WORKS.join('、'),
+    '整備項目の例: '+worksAll().join('、'),
     j?'送信者は作業を始めるときに、いまの作業を教えてくれている: 車='+(jobCar||'未設定')+' / 作業='+jobWork:jobCar||jobWork?'送信者が設定している「いまの作業」: 車='+(jobCar||'未設定')+' / 作業='+(jobWork||'未設定'):'「いまの作業」の設定: なし',
     prev?'直前の整備記録 ('+Math.round((it.at-prev.at)/60000)+'分前): 車='+(carName(prev.carId)||'不明')+' / 作業='+(prev.work||'不明')+' / 工程='+(prev.part||'不明'):'',
     '写真は作業の順番どおりに送られてくるとは限らない。order には、その作業の一般的な手順の中でこの'+(blob?'写真':'内容')+'が何番目あたりの工程かを数で入れる。',
@@ -1525,6 +1525,40 @@ async function fixPics(want,ctx,say){
     if(g){say('写真を取りこんでいます… ('+(done+1)+'枚目)');try{await netUse(s.w.id,g.c,true);done++}catch{}}}
   return done;
 }
+/* 作業のボタン: はじめからある WORKS に、部員が足した分 (db の works) を続けて出す。足した分は全員の画面に出る */
+function worksAll(){const seen=new Set(),out=[];for(const w of [...WORKS,...S.works.map(x=>x.name)]){const k=fold(w);if(k&&!seen.has(k)){seen.add(k);out.push(w)}}return out}
+const hasWork=w=>!!fold(w)&&worksAll().some(x=>fold(x)===fold(w));
+const fillWorks=()=>$('#works').replaceChildren(...worksAll().map(w=>h('option',{value:w})));
+async function addWork(name){
+  const n=String(name||'').normalize('NFKC').replace(/\s+/g,' ').trim().slice(0,30);if(!fold(n))return'';
+  const cur=worksAll().find(x=>fold(x)===fold(n));if(cur)return cur;
+  if(S.works.length>=40)throw Object.assign(new Error('full'),{full:true});
+  const id=newId(),w={name:n,at:Date.now(),by:S.me||''};await store.put('works',id,w);
+  if(!S.works.some(x=>x.id===id))S.works=[...S.works,{id,...w}];fillWorks();return n;
+}
+/* 「ほかの作業を書く」に書いた名前を、その場で作業のボタンに足す (車の名前が入っていれば外す) */
+function workAdder(other,onAdd){
+  const box=h('div',{style:'display:grid;gap:4px'});
+  const paint=(say)=>{const raw=other.value.trim(),v=(workOnly(raw,carIn(raw))||raw).trim().slice(0,30);
+    box.replaceChildren(...K(v&&!hasWork(v)&&h('button',{type:'button',class:'addw',onclick:async e=>{const b=e.currentTarget;b.disabled=true;
+      try{const n=await addWork(v);onAdd(n);paint('「'+n+'」をボタンに足しました。全員の画面に出ます。')}catch(err){paint(err?.full?'足せるボタンは40個までです。「作業のボタンを足す・外す」で外せます。':'足せませんでした。もう一度押してください。')}}},'＋「'+v+'」を作業のボタンに足す'),
+      say&&h('div',{class:'time',role:'status'},say)))};
+  other.addEventListener('input',()=>paint());paint();return{box,paint};
+}
+function openWorks(back){
+  const list=h('div'),name=h('input',{type:'text',placeholder:'作業の名前 (例: クラッチ交換)',maxlength:30}),msg=h('div',{class:'draft',role:'alert'}),btn=h('button',{type:'button',class:'pri',onclick:()=>add()},'追加');
+  const paint=()=>list.replaceChildren(...K(S.works.length?S.works.map(w=>h('div',{class:'carli'},h('span',{style:'min-width:0'},w.name,w.by&&h('span',{class:'time'},' '+w.by+' さんが追加')),
+      h('button',{type:'button',class:'ghost',style:'flex:none',onclick:async()=>{try{await store.del('works',w.id);S.works=S.works.filter(x=>x.id!==w.id);fillWorks();paint()}catch{msg.textContent='外せませんでした。もう一度押してください。'}}},'外す')))
+    :h('div',{class:'time'},'まだ足したボタンはありません。')));
+  const add=async()=>{const n=name.value.trim();if(!fold(n))return;if(hasWork(n)){msg.textContent='同じ名前のボタンがあります。';return}
+    try{await addWork(n);name.value='';msg.textContent='';paint()}catch(e){msg.textContent=e?.full?'足せるボタンは40個までです。':'足せませんでした。もう一度押してください。'}};
+  name.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)add()});
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業のボタン'},h('div',{class:'ttl'},'作業のボタン',h('button',{type:'button',class:'ghost',onclick:()=>{closeSheet();if(typeof back==='function')back()}},typeof back==='function'?'戻る':'閉じる')),
+    h('div',{class:'time'},'「作業を始める」と順位表の「何の作業?」に出るボタンです。ここで足したボタンは、全員の画面に出ます。'),
+    h('div',{class:'meta'},'足したボタン'),list,h('label',null,'足す作業の名前',name),h('div',{class:'row'},btn),msg,
+    h('div',{class:'time'},'はじめからあるボタン: '+WORKS.join('、')),h('div',{class:'time'},'外しても、その名前で残した記録や本は消えません。')));
+  sheet.classList.add('on');openWorks.paint=paint;paint();
+}
 function openCars(back){
   let edit='';const btn=h('button',{type:'button',class:'pri',onclick:()=>add()},'追加');
   const list=h('div'),name=h('input',{type:'text',placeholder:'車の名前 (例: スイスポ1号)',maxlength:24}),model=h('input',{type:'text',placeholder:'型式・エンジン (例: ZC32S M16A)。空でも可',maxlength:40}),alias=h('input',{type:'text',placeholder:'略称・呼び名 (例: スイスポ)。空でも可',maxlength:30}),msg=h('div',{class:'draft',role:'alert'});
@@ -1553,9 +1587,11 @@ function openStart(pre){
   const d={carId:carName(S.job.carId)?S.job.carId:'',work:(S.job.work||'').trim()};let own=d.carId;
   const who=h('input',{type:'text',placeholder:'例: 田中、佐藤 (空でも可)',maxlength:80,value:S.job.who||APP?.name||''});
   const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),msg=h('div',{class:'draft',role:'alert'});
-  const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: クラッチ交換)',maxlength:30,value:WORKS.includes(d.work)?'':d.work});
+  const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: クラッチ交換)',maxlength:30,value:hasWork(d.work)?'':d.work});
   const keep=()=>{S.job={carId:d.carId,work:other.value.trim()||d.work,who:who.value.trim(),todo:tsel||''};saveJob()};
-  const paintWorks=()=>worksBox.replaceChildren(...WORKS.map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';paintWorks()}},w)));
+  const paintWorks=()=>worksBox.replaceChildren(...worksAll().map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';paintWorks();wa.paint()}},w)),
+    h('button',{type:'button',class:'dash',onclick:()=>{keep();openWorks(openStart)}},'＋ 作業のボタンを足す・外す'));
+  const wa=workAdder(other,n=>{d.work=n;other.value='';msg.textContent='';paintWorks()});
   const paintCars=()=>carsBox.replaceChildren(...K(S.cars.map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=own=d.carId===c.id?'':c.id;paintCars()}},c.name,c.model&&h('small',null,c.model))),
     h('button',{type:'button',class:'dash',onclick:()=>{keep();openCars(openStart)}},S.cars.length?'＋ 車を登録・編集':'＋ 車を登録する (車種・型式)')));
   other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks()});
@@ -1573,7 +1609,7 @@ function openStart(pre){
   const pickTodo=t=>{const st=todoState(t),j=todoJob(t);msg.textContent='';
     if(st==='paused'&&j){pick=pick===j.id?null:j.id;tsel=null;jsel=null}
     else if(st==='doing'){if(!j||j.id===S.my){msg.textContent='この仕事は、いま自分が入っている作業です。';return}jsel=jsel===j.id?null:j.id;pick=null;tsel=null}
-    else{tsel=tsel===t.id?null:t.id;pick=null;jsel=null;if(tsel){d.carId=carName(t.carId)?t.carId:carIn(t.work)?.id||own;d.work=t.work;other.value=WORKS.includes(t.work)?'':t.work;paintCars();paintWorks()}}
+    else{tsel=tsel===t.id?null:t.id;pick=null;jsel=null;if(tsel){d.carId=carName(t.carId)?t.carId:carIn(t.work)?.id||own;d.work=t.work;other.value=hasWork(t.work)?'':t.work;paintCars();paintWorks()}}
     paint();if(tsel||pick||jsel)show()};
   const prog=j=>{const b=books().find(x=>x.key===j.key),last=b&&b.items.filter(i=>!i.fin).pop();return b?'写真 '+b.items.length+'枚'+(last?.part?' ・ 記録の最後: '+last.part:''):'写真なし'};
   const take=()=>guard(async()=>{const j=pausedJobs().find(x=>x.id===pick);if(!j)return;const nm=names(who.value);S.job.who='';saveJob();await resumeJob(j,nm,'#guide')});
@@ -1596,7 +1632,7 @@ function openStart(pre){
       :td?[carName(td.carId)||carIn(td.work)?h('div',{class:'meta'},'車: '+carName(d.carId),!carName(td.carId)&&h('span',{class:'time'},' 仕事の名前から分かりました')):[h('label',null,'どの車? (車種)'),carsBox],
         h('label',null,'だれが作業する?',who),h('div',{class:'time'},'「'+td.work+'」を始めます。本棚の記録をもとに、時間の目安・手順・最低人数の案内が出ます。終えると、やることリストでは済みになります。'),msg,
         h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:big,onclick:go},'この作業を始める'))]
-      :[(pz.length>0||tds.length>0||act.length>0)&&h('div',{class:'meta',style:'margin-top:4px'},'リストにない作業を始める'),h('label',null,'1. どの車? (車種)'),carsBox,h('label',null,'2. 何の作業?'),worksBox,other,h('label',null,'3. だれが作業する?',who),
+      :[(pz.length>0||tds.length>0||act.length>0)&&h('div',{class:'meta',style:'margin-top:4px'},'リストにない作業を始める'),h('label',null,'1. どの車? (車種)'),carsBox,h('label',null,'2. 何の作業?'),worksBox,other,wa.box,h('label',null,'3. だれが作業する?',who),
         h('div',{class:'time'},'始めると、本棚にある同じ作業の記録をもとに、時間の目安・手順・最低人数の案内が出ます。'),msg,
         h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:big,onclick:go},'この作業を始める'))]));
   };
@@ -1735,7 +1771,7 @@ function viewTodo(v){
 function openTodo(t,keep){
   const d=keep?keep.d:{carId:carName(t?.carId)?t.carId:'',work:t?.work||'',lv:t?.lv||2,auto:false,ref:t?.ref||''};
   const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),lvBox=h('div',{class:'seg lv'}),msg=h('div',{class:'draft',role:'alert'}),carMsg=h('div',{class:'time'});
-  const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: スイスポ クラッチ交換)',maxlength:30,value:keep?keep.other:WORKS.includes(d.work)?'':d.work});
+  const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: スイスポ クラッチ交換)',maxlength:30,value:keep?keep.other:hasWork(d.work)?'':d.work});
   const memo=h('input',{type:'text',placeholder:'例: 次の走行会までに。部品は部室の棚',maxlength:60,value:keep?keep.memo:t?.note||''}),due=h('input',{type:'date',value:keep?keep.due:t?.due||''}),by=h('input',{type:'text',placeholder:'例: 車両長',maxlength:20,value:keep?keep.by:t?t.by||'':S.by});
   /* 参照する本棚の作業手順: 本の名前・車・車種で探して1冊選ぶ。探す言葉が空のときは、同じ作業の本を出す */
   const refCur=h('div'),refList=h('div',{class:'reflist'}),refQ=h('input',{type:'text',inputmode:'search',enterkeyhint:'search',autocomplete:'off',placeholder:'本棚の本を探す (例: オイル、ZC32S)',maxlength:30,'aria-label':'参照する本を探す',value:keep?.q||''});
@@ -1747,8 +1783,10 @@ function openTodo(t,keep){
     refList.replaceChildren(...K(list.length?[h('div',{class:'time'},q?'探した結果 (押すと選びます)':'同じ作業の本 (押すと選びます)'),list.map(b=>h('button',{type:'button',onclick:()=>{d.ref=b.key;refQ.value='';paintRef()}},h('b',null,b.work),h('small',null,bookSub(b))))]
       :h('div',{class:'time'},q?'合う本がありません。別の言葉で探すか、下の「新しい作業の工程を作る」で作れます。':'作業の名前や車種で探せます。')))};
   refQ.addEventListener('input',paintRef);
-  const paintWorks=()=>worksBox.replaceChildren(...WORKS.map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';paintWorks();paintRef()}},w)));
   const back=()=>openTodo(t,{d,other:other.value,memo:memo.value,due:due.value,by:by.value,q:refQ.value});
+  const paintWorks=()=>worksBox.replaceChildren(...worksAll().map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';paintWorks();paintRef();wa.paint()}},w)),
+    h('button',{type:'button',class:'dash',onclick:()=>openWorks(back)},'＋ 作業のボタンを足す・外す'));
+  const wa=workAdder(other,n=>{d.work=n;other.value='';msg.textContent='';paintWorks();paintRef()});
   const paintCars=()=>{carsBox.replaceChildren(...K(S.cars.map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;d.auto=false;msg.textContent='';paintCars();paintRef()}},c.name,c.model&&h('small',null,c.model))),
       h('button',{type:'button',class:'dash',onclick:()=>openCars(back)},S.cars.length?'＋ 車を登録・編集':'＋ 車を登録する (車種・型式)')));
     carMsg.textContent=d.auto&&carName(d.carId)?'仕事の名前から「'+carName(d.carId)+'」を選びました。':'仕事の名前に車の名前・型式・略称が入っていれば、自動で選びます。'};
@@ -1765,7 +1803,7 @@ function openTodo(t,keep){
     if(mk===true){const w2=workOnly(work,car(d.carId)).slice(0,30)||work;S.hold=false;location.hash='#shelf';setTimeout(()=>openProc(null,{carId:d.carId,work:w2,todo:tid}),300)}});
   let armed=false;const del=t&&h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{if(!armed){armed=true;del.textContent='本当に消す';del.style.color='var(--red)';return}await store.del('todos',t.id);closeSheet()})},'このやることを消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'やることの追加'},h('div',{class:'ttl'},t?'やることを直す':'やることを追加する',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
-    h('label',null,'1. 何の作業?'),worksBox,other,h('label',null,'2. どの車? (車種)'),carsBox,carMsg,h('label',null,'3. 難易度 (星3段階)'),lvBox,
+    h('label',null,'1. 何の作業?'),worksBox,other,wa.box,h('label',null,'2. どの車? (車種)'),carsBox,carMsg,h('label',null,'3. 難易度 (星3段階)'),lvBox,
     h('label',null,'4. 参照する本棚の作業手順 (空でも可)'),refCur,refQ,refList,
     h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>save(true)},'＋ 新しい作業の工程を作る')),h('div',{class:'time'},'「新しい作業の工程を作る」を押すと、この仕事を保存して、本棚の工程を作る画面に進みます。できた工程が、この仕事の参照になります。'),
     h('label',null,'いつまでに (空でも可)',due),h('label',null,'ひとこと (空でも可)',memo),h('label',null,'依頼する人 (空でも可)',by),
@@ -1863,7 +1901,7 @@ function viewGuide(v,j){
     h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>openAsk(j,true)},'確認の画面をいま出してみる')),
     h('div',{style:'margin-top:16px'},home())));
 }
-$('#works').append(...WORKS.map(w=>h('option',{value:w})));
+fillWorks();
 
 const FAM=['shelf','pick','same','guide','all'];
 const viewNow=()=>{const k=location.hash.slice(1);return k==='chat'||(k==='todo'&&S.exec)||FAM.includes(k)?k:'top'};
@@ -1881,7 +1919,7 @@ function render(toEnd){
   const ot=otherJobs();$('#jobsb').style.display=!fam&&on&&ot.length?'':'none';$('#jobsb').textContent=ot.length?'ほかに進行中 '+ot.length+'件: '+ot.slice(0,2).map(jobName).join(' / ')+(ot.length>2?' ほか':'')+' ▸ 切り替える':'';
   $('#jobgo').textContent=ot.length&&!on?'作業を始める・進行中の作業に入る ('+ot.length+'件)':'作業を始める (何の作業かを教える)';
   $('#tray').replaceChildren(...K(view==='chat'&&!cal&&!all&&trayBox()));
-  jobBar();if(sheet.querySelector('[aria-label="車の登録"]'))openCars.paint();if(sheet.querySelector('[aria-label="ためた写真"]'))openTray.paint();
+  jobBar();if(sheet.querySelector('[aria-label="車の登録"]'))openCars.paint();if(sheet.querySelector('[aria-label="作業のボタン"]'))openWorks.paint();if(sheet.querySelector('[aria-label="ためた写真"]'))openTray.paint();
   const v=$('#view');let tight=on&&view==='top';document.body.classList.toggle('mini',tight);
   if(view==='chat'){viewChat();if(cal){if(toEnd)main.scrollTop=0}else if(toEnd||near)requestAnimationFrame(()=>{main.scrollTop=main.scrollHeight})}
   else if(view==='top')viewTop();
@@ -1931,6 +1969,7 @@ async function init(){
   db.collection('cars').orderBy('at').onSnapshot(s=>{S.cars=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
   db.collection('jobs').orderBy('start').onSnapshot(s=>{S.jobs=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
   db.collection('todos').orderBy('rank').onSnapshot(s=>{S.todos=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
+  db.collection('works').orderBy('at').onSnapshot(s=>{S.works=s.docs.map(d=>({id:d.id,...d.data()})).filter(w=>w.name);fillWorks();render()},()=>{});
   db.collection('revs').orderBy('at').onSnapshot(s=>{S.revs=s.docs.map(d=>({id:d.id,...d.data()}));render()},fail);
   setTimeout(()=>render(),16000);
 }
