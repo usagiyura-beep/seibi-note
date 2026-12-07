@@ -146,6 +146,7 @@ function gate(info, why) {
       acct = { id: acctId(nm), name: nm };
       LS.set("seibi-acct", JSON.stringify(acct)); LS.set("seibi-key", key);
       LS.set("seibi-me", nm); LS.set("seibi-by", nm);
+      if (!LS.get("seibi-howto")) LS.set("seibi-howto", "show");   // はじめて名前を決めた端末には、このあと「ホーム画面への入れ方」を出す
       location.reload();
     } catch (err) {
       go.disabled = false;
@@ -157,6 +158,7 @@ function gate(info, why) {
     el("h1", { style: "margin:0;font-size:30px;font-weight:900;display:block" }, "整備ノート"),
     el("p", { style: "margin:0;font-size:16px;line-height:1.7" }, "はじめに、あなたの名前を入れてください。だれが作業したか、だれが写真を送ったかの区別に使います。"),
     lab("あなたの名前", name), needPass ? lab("部の合言葉", pass) : null, msg, go,
+    ios && standalone && !acct ? el("p", { style: "margin:0;font-size:14px;line-height:1.6;font-weight:700" }, "Safari で名前を決めた人は、同じ名前を入れて、もう一度押してください。同じ人として続けられます。") : null,
     el("p", { style: "margin:0;font-size:13px;color:var(--mute);line-height:1.6" }, "名前はこの端末に覚えます。別の端末でも、同じ名前を入れると同じ人として扱います。"));
   name.addEventListener("input", () => { if (same) { same = ""; go.textContent = "この名前で始める"; msg.textContent = ""; } });
   const box = el("div", { id: "seibi-gate", style: "position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:24px;overflow:auto" }, form);
@@ -200,6 +202,89 @@ async function pushOff() {
 const pushState = () => !pushOK ? "none" : Notification.permission === "denied" ? "denied" : Notification.permission === "granted" && endpoint ? "on" : "off";
 /* 起動のたびに登録をサーバーへ送り直す (サーバー側の登録が消えていても戻るように) */
 signed.then(() => ready).then(async () => { if (pushState() === "on") { try { await pushOn(); } catch {} } });
+
+/* ---------- ホーム画面への入れ方 ----------
+   はじめて名前を決めた直後に1回出す (もうホーム画面から開いているときは出さない)。あとからは「このアプリ」から見られる。
+   Android と PC の Chrome は、ブラウザが「入れられます」と知らせてきたら、ボタン1つで入れられる。 */
+const android = /Android/i.test(navigator.userAgent);
+const inapp = /\bLine\/|Instagram|FBAN|FBAV|FB_IAB|Twitter|MicroMessenger/i.test(navigator.userAgent);
+let installEv = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEv = e; document.dispatchEvent(new Event("seibi-install")); });
+addEventListener("appinstalled", () => { installEv = null; document.dispatchEvent(new Event("seibi-install")); });
+const HOWTO_CSS = `#seibi-howto{position:fixed;inset:0;z-index:1001;background:var(--bg);color:var(--ink);overflow:auto;padding:18px max(5vw,16px) 0;display:grid;justify-items:center;align-content:start}
+#seibi-howto .hw-in{width:min(100%,460px);display:grid;gap:12px}
+#seibi-howto h1{margin:0;font-size:23px;font-weight:900;line-height:1.35;display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#seibi-howto p{margin:0;font-size:15px;line-height:1.65}
+#seibi-howto .hw-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#seibi-howto .hw-tabs button{min-height:56px;font-size:18px;font-weight:900;border-radius:14px;border:2px solid var(--line)}
+#seibi-howto .hw-tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#seibi-howto ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#seibi-howto li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start;border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+#seibi-howto li>i{font-style:normal;width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:900;font-size:18px}
+#seibi-howto li b{font-size:17px;line-height:1.5;display:block}
+#seibi-howto li small{font-size:13px;color:var(--mute);line-height:1.6;display:block;margin-top:2px}
+#seibi-howto .hw-ic{display:inline-grid;place-items:center;vertical-align:-7px;width:28px;height:28px;border:1.5px solid var(--ink);border-radius:7px;margin:0 3px}
+#seibi-howto .hw-ic svg{width:18px;height:18px}
+#seibi-howto .hw-warn{border:2px solid var(--red);border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.6;font-weight:700;display:grid;gap:8px}
+#seibi-howto .hw-note{font-size:13px;color:var(--mute);line-height:1.6}
+#seibi-howto .hw-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 max(14px,env(safe-area-inset-bottom));display:grid;gap:8px}`;
+const IC = {
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  vdots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'
+};
+const ic = k => { const s = el("span", { class: "hw-ic", "aria-hidden": "true" }); s.innerHTML = IC[k]; return s; };
+function howto(first) {
+  if (document.getElementById("seibi-howto")) return;
+  if (!document.getElementById("seibi-howto-css")) document.head.append(el("style", { id: "seibi-howto-css" }, HOWTO_CSS));
+  let tab = android ? "and" : "ios";
+  const me = acct?.name || "";
+  const li = (n, main, sub) => el("li", null, el("i", null, String(n)), el("div", null, el("b", null, main), sub ? el("small", null, sub) : null));
+  const STEPS = {
+    ios: () => [
+      li(1, ["Safari でこのページを開いておきます。"], "LINE などのアプリの中で開いているときは、先にメニューから「Safari で開く」を選びます。"),
+      li(2, ["画面の下の ", ic("dots"), " を押して、「共有」 ", ic("share"), " を押します。"], "はじめから共有のボタン (四角から上向きの矢印) が見えているときは、それを押します。"),
+      li(3, ["一覧を下へ送って、「ホーム画面に追加」 ", ic("plus"), " を押します。"], "見当たらないときは、「その他」や「アクションを編集」の中にあります。"),
+      li(4, ["「Webアプリとして開く」がオンのまま、右上の「追加」を押します。"], "この項目が出ない iPhone では、そのまま「追加」を押します。"),
+      li(5, ["ホーム画面にできた「整備ノート」のアイコンから開きます。"], "はじめの1回だけ、もう一度名前を聞かれます。" + (me ? "いま決めた「" + me + "」を入れて、" : "同じ名前を入れて、") + "「本人です」のボタンを押してください。終え忘れの通知は、アイコンから開いたときだけ使えます (iOS 16.4 以降)。")
+    ],
+    and: () => [
+      li(1, ["Chrome でこのページを開いておきます。"], "LINE などのアプリの中で開いているときは、先にメニューから「ブラウザで開く」や「Chrome で開く」を選びます。"),
+      li(2, ["右上の ", ic("vdots"), " を押します。"], null),
+      li(3, ["「ホーム画面に追加」を押して、「インストール」を押します。"], "「アプリをインストール」と出ることもあります。"),
+      li(4, ["ホーム画面にできた「整備ノート」のアイコンから開きます。"], "名前はそのまま引き継がれます。アイコンを長押しすると「写真を撮る」も出ます。")
+    ]
+  };
+  const tabs = el("div", { class: "hw-tabs", role: "group", "aria-label": "スマホの種類" }), top = el("div", { style: "display:grid;gap:8px" }), list = el("ol"), say = el("div", { class: "hw-note", role: "status" });
+  const close = () => { if (LS.get("seibi-howto") !== "done") LS.set("seibi-howto", "done"); document.removeEventListener("seibi-install", paint); box.remove(); };
+  const copy = async () => { try { await navigator.clipboard.writeText(location.origin + "/"); say.textContent = "アドレスをコピーしました。Safari や Chrome に貼って開いてください。"; } catch { say.textContent = "コピーできませんでした。アドレス: " + location.origin + "/"; } };
+  function paint() {
+    tabs.replaceChildren(...[["ios", "iPhone"], ["and", "Android"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), onclick: () => { tab = k; paint(); } }, t)));
+    top.replaceChildren(...[
+      standalone && el("p", { style: "font-weight:700" }, "この端末は、もうホーム画面のアイコンから開いています。下は、ほかの人に入れ方を見せるための案内です。"),
+      inapp && !standalone && el("div", { class: "hw-warn" }, "いまは LINE などのアプリの中で開いています。このままでは入れられないので、Safari か Chrome で開き直してください。", el("button", { type: "button", style: "min-height:52px;font-size:16px", onclick: copy }, "アドレスをコピー")),
+      installEv && el("button", { type: "button", class: "pri", style: "min-height:72px;font-size:21px;font-weight:900;border-radius:16px", onclick: async e => { const b = e.currentTarget, ev = installEv; b.disabled = true; try { await ev.prompt(); const r = await ev.userChoice; if (r?.outcome === "accepted") { installEv = null; say.textContent = "入れました。ホーム画面の「整備ノート」のアイコンから開いてください。"; } } catch {} b.disabled = false; paint(); } }, "このアプリをホーム画面に入れる"),
+      installEv && el("p", { class: "hw-note" }, "上のボタンが使えないときは、下の手順で入れてください。")
+    ].filter(Boolean));
+    list.replaceChildren(...STEPS[tab]());
+  }
+  const box = el("div", { id: "seibi-howto", role: "dialog", "aria-label": "ホーム画面への入れ方" }, el("div", { class: "hw-in" },
+    el("h1", null, first ? (me ? me + " さん、" : "") + "次はホーム画面に入れましょう" : "ホーム画面への入れ方"),
+    el("p", null, "ホーム画面に入れると、アイコンからすぐ開けて、画面が広くなり、終え忘れの通知も受け取れます。入れなくても、このまま使えます。"),
+    tabs, top, list, say,
+    el("p", { class: "hw-note" }, "押す場所や名前は、スマホの版によって少しちがうことがあります。この案内は、「本棚」のいちばん下の「このアプリ」から、いつでも見られます。"),
+    el("div", { class: "hw-foot" }, el("button", { type: "button", class: first ? "" : "pri", style: "min-height:64px;font-size:19px;font-weight:900;border-radius:16px", onclick: close }, first ? "閉じて、使い始める" : "閉じる"))));
+  document.addEventListener("seibi-install", paint);
+  paint(); document.body.append(box);
+}
+signed.then(() => {
+  if (LS.get("seibi-howto") !== "show") return;
+  if (standalone) { LS.set("seibi-howto", "done"); return; }
+  if (wantShoot) return;   // すぐ撮る入口から開いたときは、じゃましない (次に開いたときに出す)
+  const go = () => howto(true);
+  if (document.body) go(); else addEventListener("DOMContentLoaded", go);
+});
 
 /* ---------- 新しい版が出たら知らせる ----------
    ホーム画面アプリは、閉じずに使い続けると古い画面のままになる。そこで、画面に入っている版のしるし (window.SEIBI_B) と
@@ -354,8 +439,18 @@ function aiRow(info) {
   } }, "AIを確かめる");
   return el("div", { style: "display:grid;gap:8px" }, say, el("div", { class: "row" }, b), more);
 }
+/* 名前を登録した人の一覧 (登録の早い順)。ほかの人が入ると、開いたままでも増える */
+function peopleRow() {
+  const all = [...col("accts").values()].filter(v => v?.name).sort((a, b) => (a.at || 0) - (b.at || 0)).map(v => v.name), mine = acct?.name || "";
+  const others = all.filter(n => n !== mine);
+  return el("div", { id: "seibi-people" }, el("b", null, "登録している人 (" + all.length + "人): "),
+    all.map((n, i) => [i ? "、" : "", n, n === mine ? " (自分)" : ""]),
+    others.length ? null : el("div", { class: "time" }, "ほかの人は、まだ登録していません。アプリのアドレスを開いて名前を入れると、ここに出ます。"));
+}
 function panel() {
   const box = el("div", { style: "display:grid;gap:10px;margin-top:8px" }), aiBox = el("div");
+  const live = () => { if (!box.isConnected) { subs.get("accts")?.delete(live); return; } paint(); };
+  (subs.get("accts") || subs.set("accts", new Set()).get("accts")).add(live);
   hello.then(info => aiBox.replaceChildren(aiRow(info), verRow(info)));
   const paint = () => {
     const st = pushState();
@@ -366,7 +461,9 @@ function panel() {
     const note = el("div", { class: "draft", role: "status" });
     const act = f => async e => { const b = e.currentTarget; b.disabled = true; try { await f(); } catch { note.textContent = "うまくいきませんでした。電波のよい場所でもう一度押してください。"; } b.disabled = false; if (!note.textContent) paint(); };
     box.replaceChildren(...[
-      el("div", null, el("b", null, "使っている人: "), acct?.name || "", " ", el("button", { type: "button", class: "ghost", style: "min-height:44px;font-size:14px", onclick: () => { LS.del("seibi-acct"); location.reload(); } }, "名前を変える")),
+      el("div", null, el("b", null, "この端末で使っている人: "), acct?.name || "", " ", el("button", { type: "button", class: "ghost", style: "min-height:44px;font-size:14px", onclick: () => { LS.del("seibi-acct"); location.reload(); } }, "名前を変える")),
+      peopleRow(),
+      el("div", { class: "row" }, el("button", { type: "button", onclick: () => howto(false) }, "ホーム画面への入れ方を見る")),
       el("div", { class: "time" }, say),
       st === "off" && el("div", { class: "row wide" }, el("button", { type: "button", class: "pri", style: "min-height:68px;font-size:20px", onclick: act(async () => { const r = await pushOn(); if (r === "denied") note.textContent = "通知が許可されませんでした。"; }) }, "終え忘れの通知を受け取る")),
       st === "on" && el("div", { class: "row" },
