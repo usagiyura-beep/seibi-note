@@ -1,0 +1,7 @@
+{
+  "docs": [
+    { "op": "update", "path": "cars/zc32s", "data": { "name": "銀スポ", "alias": "" } },
+    { "op": "add", "path": "cars/zc32s-kisu", "data": { "name": "キススポ", "model": "ZC32S", "alias": "", "at": 1796539199999 } },
+    { "op": "add", "path": "cars/zc32s-atata", "data": { "name": "あたた", "model": "ZC32S", "alias": "", "at": 1796539200001 } }
+  ]
+}

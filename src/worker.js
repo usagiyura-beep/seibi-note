@@ -9,9 +9,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { vapidKeys, sendPush } from "./push.js";
 import REF from "../seed/ref.json";
+import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-08.7";
+const VERSION = "2026-12-08.8";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -55,6 +56,7 @@ export default {
       if (p === "/api/ai" && req.method === "POST") return ai(req, env, url);
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
       if (p === "/api/seed/ref" && req.method === "GET") return seedRef(env, url);
+      if (p === "/api/seed/cars" && req.method === "GET") return seedCars(env, url);
       if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
@@ -146,6 +148,16 @@ async function seedRef(env, url) {
   const r = await room(env, "main").fetch(new Request(url.origin + "/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: "seed", ops }) }));
   const j = await r.json().catch(() => ({}));
   return json({ ok: r.ok, photos, added: (j.rev || 0) - (j.prev || 0), of: ops.length });
+}
+
+/* ---------- 車の入れこみ ----------
+   ZC32S の3台 (キススポ・銀スポ・あたた、seed/cars.json)。もとの「スイフトスポーツ」の登録を「銀スポ」に改名し (いまある手順書は、すべて銀スポの本になる)、
+   キススポ と あたた を足す。/api/seed/cars を開くと動く。車は、まだないときだけ入れる (消した車は戻さない)。改名は、登録が残っているときだけ。 */
+async function seedCars(env, url) {
+  const ops = CARS.docs.map(d => ({ op: d.op === "update" ? "update" : "add", path: d.path, data: d.data }));
+  const r = await room(env, "main").fetch(new Request(url.origin + "/api/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cid: "seed", ops }) }));
+  const j = await r.json().catch(() => ({}));
+  return json({ ok: r.ok, changed: (j.rev || 0) - (j.prev || 0), of: ops.length });
 }
 
 /* ---------- 保存先 ---------- */

@@ -273,7 +273,7 @@ function howto(first) {
     el("h1", null, first ? (me ? me + " さん、" : "") + "次はホーム画面に入れましょう" : "ホーム画面への入れ方"),
     el("p", null, "ホーム画面に入れると、アイコンからすぐ開けて、画面が広くなり、終え忘れの通知も受け取れます。入れなくても、このまま使えます。"),
     tabs, top, list, say,
-    el("p", { class: "hw-note" }, "押す場所や名前は、スマホの版によって少しちがうことがあります。この案内は、「本棚」のいちばん下の「このアプリ」から、いつでも見られます。"),
+    el("p", { class: "hw-note" }, "押す場所や名前は、スマホの版によって少しちがうことがあります。この案内は、「本棚」の「伝言・その他」を開いた中の「このアプリ」から、いつでも見られます。"),
     el("div", { class: "hw-foot" }, el("button", { type: "button", class: first ? "" : "pri", style: "min-height:64px;font-size:19px;font-weight:900;border-radius:16px", onclick: close }, first ? "閉じて、使い始める" : "閉じる"))));
   document.addEventListener("seibi-install", paint);
   paint(); document.body.append(box);
