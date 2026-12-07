@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="07f9dcf477"</script>
+<script>window.SEIBI_B="6aa26ae042"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -180,7 +180,7 @@ footer input[type=text],footer .send{min-height:56px}
 .big small.draft{color:var(--red);font-weight:700}.pzlist{display:grid;gap:8px}.pzlist button{text-align:left;display:grid;gap:2px;min-height:84px;padding:10px 12px;border:2px dashed var(--ink);border-radius:14px}.pzlist strong{font-size:19px;line-height:1.3}.pzlist small{font-size:13px;color:var(--mute);font-weight:500}.pzlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-style:solid}.pzlist button[aria-pressed=true] small{color:var(--bg)}.handbox{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:14px;display:grid;gap:6px;margin:8px 0}.handbox b{font-size:17px}
 .rk{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;font-weight:900;flex:none;font-style:normal}.stars{letter-spacing:1px;font-weight:700;white-space:nowrap;color:var(--ink)}.st{color:var(--red);font-weight:900}
 .tlist{display:grid;gap:8px;margin-top:12px}.trow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 10px;align-items:start;border:2px solid var(--ink);border-radius:14px;padding:10px}.trow .tt strong{display:block;font-size:19px;line-height:1.3}.trow small{display:block;font-size:13px;color:var(--mute)}.trow small.draft{color:var(--red)}
-.trow .tb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.trow .tb button{min-height:56px;font-size:20px;padding:4px}.trow.dn{border-width:1px}.trow.dn .rk{background:var(--mute)}.trow.dn .tb{grid-template-columns:1fr}.trow.dn .tb button{min-height:48px;font-size:16px}
+.trow .tb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.trow .tb button{min-height:56px;font-size:20px;padding:4px}.trow .tb.one{grid-template-columns:1fr}.trow .tb.one button{font-size:17px}.dueb{display:inline-flex;align-items:center;min-height:36px;margin-top:5px;padding:2px 10px 2px 4px;border:1.5px solid #17c964;border-radius:9px;background:#17c9641c;font-size:13px;font-weight:700}.dueb.late{border-color:var(--red);background:transparent;color:var(--red)}.trow.dn{border-width:1px}.trow.dn .rk{background:var(--mute)}.trow.dn .tb{grid-template-columns:1fr}.trow.dn .tb button{min-height:48px;font-size:16px}
 .pzlist.tdl button{border-style:solid}.pzlist strong{display:flex;gap:8px;align-items:center}.pzlist button[aria-pressed=true] .rk{background:var(--bg);color:var(--ink)}.pzlist button[aria-pressed=true] .stars{color:var(--bg)}.seg.lv button{min-height:60px;line-height:1.2;padding:4px;font-size:15px}.seg.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .half{display:grid;gap:12px}.half.two{min-height:67dvh;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.top.work .half.two .big{min-height:0;font-size:30px;padding:8px 14px}.half.two .big svg{width:64px;height:64px}
 .big.aib{border-color:var(--ai);color:var(--ai)}.big.aib small{color:var(--ai)}
@@ -244,7 +244,7 @@ h3{font-size:16px;font-weight:900;margin:16px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>整備ノート<small>試用版</small></h1><nav><a href="#top" id="t-top">ホーム</a><a href="#chat" id="t-chat">やりとり</a><a href="#shelf" id="t-shelf">本棚</a><a href="#todo" id="t-todo" hidden>順位表</a><a href="#cal" id="t-cal">カレンダー</a></nav></header>
+<header><h1>整備ノート<small>試用版</small></h1><nav><a href="#top" id="t-top">ホーム</a><a href="#chat" id="t-chat">やりとり</a><a href="#shelf" id="t-shelf">本棚</a><a href="#cal" id="t-cal">カレンダー</a></nav></header>
 <div id="note" role="status">準備中です…</div>
 <div class="job" id="job" style="display:none"><button id="jobgo" type="button">作業を始める (何の作業かを教える)</button></div>
 <button class="jobon" id="jobon" type="button" style="display:none"><span><b id="jobname"></b><span class="time" id="jobtime"></span></span><i>終える</i></button>
@@ -346,10 +346,12 @@ const dtl=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)
 const STAR=n=>{n=Math.max(1,Math.min(3,n||1));return '★'.repeat(n)+'☆'.repeat(3-n)};
 const todoJob=t=>S.jobs.filter(j=>j.todo===t.id).sort((a,b)=>b.start-a.start)[0]||null;
 const todoState=t=>{const j=todoJob(t);return t.done||j?.end?'done':j?(j.pause?'paused':'doing'):'open'};
+const dueChip=t=>{if(!isDay(t.due))return null;const dt=new Date(t.due+'T00:00'),left=Math.round((dt-new Date(dkey(Date.now())+'T00:00'))/864e5),day=(dt.getMonth()+1)+'/'+dt.getDate()+' ('+'日月火水木金土'[dt.getDay()]+')',say=left<0?(-left)+'日 過ぎています':left===0?'今日まで':'あと '+left+'日';
+  return h('button',{type:'button',class:'dueb'+(left<0?' late':''),'aria-label':'期日 '+day+'、'+say+'。押すとカレンダーのその日に移ります',onclick:()=>{S.cal=t.due.slice(0,7);S.cday=t.due;render();requestAnimationFrame(()=>{$('#main').scrollTop=0})}},h('span',{class:'duc'},'期日'),day+' ・ '+say)};
 const todosOpen=()=>S.todos.filter(t=>todoState(t)!=='done');
 const todoName=t=>{const c=carName(t.carId);return c&&carIn(t.work)?.id!==t.carId?c+' ・ '+t.work:t.work};
-const todoMeta=t=>{const st=todoState(t);return h('small',null,h('span',{class:'stars',role:'img','aria-label':'難易度 '+(t.lv||1)+' (3段階)'},STAR(t.lv)),[t.due&&' ・ '+t.due.slice(5).replace('-','/')+' まで',t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by,(b=>b&&' ・ 参照: '+b.work+(b.man?' (部員の工程)':b.ref?' (手順書)':' ('+b.day.slice(5).replace('-','/')+'の記録)'))(refBook(t))].filter(Boolean).join(''),st==='doing'&&h('b',{class:'st'},' ・ 作業中'),st==='paused'&&h('b',{class:'st'},' ・ 中断中'))};
-const setExec=v=>{S.exec=v;try{localStorage.setItem('seibi-exec',v?'1':'0')}catch{}if(!v&&location.hash==='#todo')location.hash='#top';else render()};
+const todoMeta=(t,nd)=>{const st=todoState(t);return h('small',null,h('span',{class:'stars',role:'img','aria-label':'難易度 '+(t.lv||1)+' (3段階)'},STAR(t.lv)),[!nd&&t.due&&' ・ '+t.due.slice(5).replace('-','/')+' まで',t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by,(b=>b&&' ・ 参照: '+b.work+(b.man?' (部員の工程)':b.ref?' (手順書)':' ('+b.day.slice(5).replace('-','/')+'の記録)'))(refBook(t))].filter(Boolean).join(''),st==='doing'&&h('b',{class:'st'},' ・ 作業中'),st==='paused'&&h('b',{class:'st'},' ・ 中断中'))};
+const setExec=v=>{S.exec=v;try{localStorage.setItem('seibi-exec',v?'1':'0')}catch{}render()};
 const jobName=j=>[carName(j.carId)||'車未設定',j.work].join(' ・ ');
 const tell=t=>{note(t);clearTimeout(tell.t);tell.t=setTimeout(()=>{if($('#note').textContent===t)note('')},9000)};
 /* 仮の本棚: AIが仕分けた記録は、まず仮の本棚に入る。部員が中身を確かめて名前を入れると本棚に入り、監修した人として名前が出る (revs: key=本, by=名前, at) */
@@ -959,11 +961,6 @@ function viewCal(v){
       h('small',null,(j.end?'作業時間 '+span(dur(j))+' ('+hm(j.start).split(' ')[1]+'〜)':j.pause?'中断中':'作業中 '+hm(j.start).split(' ')[1]+'〜')+' ・ 写真なし'),(j.people||j.who)&&h('small',null,[j.people&&j.people+'人',j.who].filter(Boolean).join(' ・ '))),
       j.end&&h('button',{type:'button',onclick:()=>openEnd(j)},'時間を直す')));
   }
-  /* これからの期日 (済んでいない仕事)。押すと、その日に移る */
-  const up=S.todos.filter(t=>isDay(t.due)&&todoState(t)!=='done').sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.rank||0)-(b.rank||0)).slice(0,8),t0=new Date(today+'T00:00');
-  if(up.length)v.append(h('div',{class:'dulist'},h('h3',null,'期日のある仕事'),up.map(t=>{const dt=new Date(t.due+'T00:00'),left=Math.round((dt-t0)/864e5);
-    return h('button',{type:'button',onclick:()=>{S.cal=t.due.slice(0,7);S.cday=t.due;S.calGo=true;render()}},h('strong',null,(dt.getMonth()+1)+'/'+dt.getDate()+' ('+'日月火水木金土'[dt.getDay()]+') ・ '+todoName(t)),
-      h('small',{class:left<0?'late':null},left<0?'期日を '+(-left)+'日 過ぎています':left===0?'今日が期日です':'あと '+left+'日'))})));
   if(S.calGo){S.calGo=false;requestAnimationFrame(()=>{const mn=$('#main');mn.scrollTop+=det.getBoundingClientRect().top-mn.getBoundingClientRect().top-8})}
 }
 const bookCard=(b,title,sub)=>{const d=b.items.filter(i=>!i.ok).length;
@@ -1683,7 +1680,7 @@ function openStart(pre){
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業を始める'},h('div',{class:'ttl'},'作業を始める',h('button',{type:'button',class:'ghost',onclick:()=>{keep();closeSheet()}},'閉じる')),
     me&&h('div',{class:'time'},'いま入っている作業: '+jobName(me)+'。べつの作業を始めるか、ほかの作業に入ると、この端末はそちらに切り替わります。いまの作業は、終えるまで進行中のまま残ります。'),
     tds.length>0?[h('div',{class:'meta'},'やることリストから選ぶ',h('span',{class:'time'},' 上ほど優先。押して選びます')),tdBox]
-      :S.exec&&h('div',{class:'time'},'やることリストは空です。上の「順位表」から仕事を出せます。'),
+      :S.exec&&h('div',{class:'time'},'やることリストは空です。「カレンダー」の下の順位表から、仕事を出せます。'),
     actRest.length>0&&[h('div',{class:'meta'},'進行中の作業に入る',h('span',{class:'time'},' いま '+actRest.length+'件。押して選びます')),actBox],
     pzRest.length>0&&[h('div',{class:'meta'},'途中の作業を引き継ぐ',h('span',{class:'time'},' 中断中 '+pzRest.length+'件。押して選びます')),pzBox],body,
     !S.exec&&h('button',{type:'button',class:'ghost',style:'font-size:13px',onclick:()=>{keep();closeSheet();setExec(true)}},'幹部の画面に戻す')));
@@ -1797,19 +1794,22 @@ function viewTop(){
     h('button',{type:'button',class:'big',onclick:()=>openStart()},'作業を始める',na||pz.length?h('small',{class:'draft'},[na&&'進行中の作業が'+na+'件',pz.length&&'途中の作業が'+pz.length+'件'].filter(Boolean).join('、')+'あります。'+(na?'入れます':'引き継げます')):h('small',null,'車と作業を選ぶと、本棚の記録から作業案内が出ます')),shelf,
     h('div',{class:'pick2'},h('button',{type:'button',onclick:()=>$('#lib').click()},'アルバムの写真から選ぶ'),h('button',{type:'button',onclick:()=>{location.hash='#chat'}},'伝言・メモを書く'))));
 }
-/* 幹部の画面だけにある「順位表」: やることの追加、優先順位の入れ替え (↑↓)、直す。ここで作った表が、みんなのホームと「作業を始める」に出る */
+/* 順位表: カレンダーのすぐ下に出す (上の欄からは外した)。幹部はやることの追加、優先順位の入れ替え (↑↓)、直す。部員は見るだけ。ここの表が「作業を始める」にも出る */
 function viewTodo(v){
-  const open=todosOpen(),done=S.todos.filter(t=>todoState(t)==='done').sort((a,b)=>(b.done||todoJob(b)?.end||0)-(a.done||todoJob(a)?.end||0));
+  const open=todosOpen(),done=S.todos.filter(t=>todoState(t)==='done').sort((a,b)=>(b.done||todoJob(b)?.end||0)-(a.done||todoJob(a)?.end||0)),ex=S.exec;
   const swap=(i,d)=>guard(async()=>{const a=open[i],b=open[i+d];if(!a||!b)return;const ra=a.rank,rb=b.rank;await store.patch('todos',a.id,{rank:rb});await store.patch('todos',b.id,{rank:ra})});
-  v.append(...K(h('h2',{class:'bk',style:'margin-top:4px'},'仕事依頼の順位表',h('span',null,'やることリストです。上にあるほど優先で、みんなが「作業を始める」を押すと、いちばん上に出ます。')),
-    h('div',{class:'row wide',style:'margin-top:10px'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:()=>openTodo()},'＋ 仕事を追加する')),
-    open.length?h('div',{class:'tlist'},open.map((t,i)=>h('div',{class:'trow'},h('i',{class:'rk'},String(i+1)),h('div',{class:'tt'},h('strong',null,todoName(t)),todoMeta(t),!carName(t.carId)&&!carIn(t.work)&&h('small',{class:'draft'},'車が未指定です。「直す」で選べます')),
-        h('div',{class:'tb'},h('button',{type:'button','aria-label':'優先順位を上げる',disabled:i===0,onclick:()=>swap(i,-1)},'↑'),h('button',{type:'button','aria-label':'優先順位を下げる',disabled:i===open.length-1,onclick:()=>swap(i,1)},'↓'),h('button',{type:'button',onclick:()=>openTodo(t)},'直す')))))
-      :h('div',{class:'empty'},h('strong',null,S.loaded?'やることはまだありません':'読み込み中…'),S.loaded?'「仕事を追加する」で、これからやる整備を出してください。':''),
+  v.append(...K(h('h2',{class:'bk',id:'todosec',style:'margin-top:30px;padding-top:18px;border-top:2px solid var(--line)'},'仕事依頼の順位表',h('span',null,'やることリストです。上にあるほど優先で、みんなが「作業を始める」を押すと、いちばん上に出ます。')),
+    ex&&h('div',{class:'row wide',style:'margin-top:10px'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:()=>openTodo()},'＋ 仕事を追加する')),
+    open.length?h('div',{class:'tlist'},open.map((t,i)=>h('div',{class:'trow'},h('i',{class:'rk'},String(i+1)),h('div',{class:'tt'},h('strong',null,todoName(t)),todoMeta(t,true),dueChip(t),ex&&!carName(t.carId)&&!carIn(t.work)&&h('small',{class:'draft'},'車が未指定です。「直す」で選べます')),
+        ex?h('div',{class:'tb'},h('button',{type:'button','aria-label':'優先順位を上げる',disabled:i===0,onclick:()=>swap(i,-1)},'↑'),h('button',{type:'button','aria-label':'優先順位を下げる',disabled:i===open.length-1,onclick:()=>swap(i,1)},'↓'),h('button',{type:'button',onclick:()=>openTodo(t)},'直す'))
+          :h('div',{class:'tb one'},h('button',{type:'button',onclick:()=>openStart(t.id)},todoState(t)==='paused'?'この仕事を引き継ぐ':todoState(t)==='doing'?'この作業に入る':'この仕事を始める')))))
+      :h('div',{class:'empty'},h('strong',null,S.loaded?'やることはまだありません':'読み込み中…'),S.loaded?(ex?'「仕事を追加する」で、これからやる整備を出してください。':'幹部が仕事を出すと、ここに並びます。'):''),
     done.length>0&&[h('h3',null,'済んだ仕事'),h('div',{class:'tlist',style:'margin-top:4px'},done.slice(0,8).map(t=>{const j=todoJob(t),at=t.done||j?.end;return h('div',{class:'trow dn'},h('i',{class:'rk'},'済'),
-      h('div',{class:'tt'},h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+(at?' ・ '+hm(at)+' に済み':'')+(j?.who?' ・ '+j.who:''))),h('div',{class:'tb'},h('button',{type:'button',onclick:()=>guard(async()=>{if(t.done)await store.patch('todos',t.id,{done:0});if(j?.end)openEnd(j);else tell('済みを取り消しました。順位表に戻っています。')})},'済みを取り消す'),h('button',{type:'button',onclick:()=>guard(()=>store.del('todos',t.id))},'一覧から消す')))}))],
-    h('div',{class:'time',style:'margin-top:24px'},'この「順位表」の欄は、幹部の画面にだけ出ます。はじめは幹部の設定になっています。部員は「作業を始める」を押すと、やることリストで順位を見られます。'),
-    h('div',{class:'row'},h('button',{type:'button',onclick:()=>setExec(false)},'部員の画面を見てみる'))));
+      h('div',{class:'tt'},h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+(at?' ・ '+hm(at)+' に済み':'')+(j?.who?' ・ '+j.who:''))),ex&&h('div',{class:'tb'},h('button',{type:'button',onclick:()=>guard(async()=>{if(t.done)await store.patch('todos',t.id,{done:0});if(j?.end)openEnd(j);else tell('済みを取り消しました。順位表に戻っています。')})},'済みを取り消す'),h('button',{type:'button',onclick:()=>guard(()=>store.del('todos',t.id))},'一覧から消す')))}))],
+    ex?[h('div',{class:'time',style:'margin-top:24px'},'仕事を足す・順位を入れ替える・直すのは、幹部の画面だけでできます。はじめは幹部の設定になっています。部員の画面では、順位表は見るだけになります。'),
+        h('div',{class:'row'},h('button',{type:'button',onclick:()=>setExec(false)},'部員の画面を見てみる'))]
+      :[h('div',{class:'time',style:'margin-top:24px'},'仕事を足す・順位を入れ替える・直すのは、幹部の画面でできます。'),
+        h('div',{class:'row'},h('button',{type:'button',class:'ghost',style:'font-size:13px',onclick:()=>setExec(true)},'幹部の画面に戻す'))]));
 }
 function openTodo(t,keep){
   const d=keep?keep.d:{carId:carName(t?.carId)?t.carId:'',work:t?.work||'',lv:t?.lv||2,auto:false,ref:t?.ref||''};
@@ -1955,11 +1955,12 @@ function viewGuide(v,j){
 fillWorks();
 
 const FAM=['shelf','pick','same','guide','all'];
-const viewNow=()=>{const k=location.hash.slice(1);return k==='chat'||k==='cal'||(k==='todo'&&S.exec)||FAM.includes(k)?k:'top'};
+/* 順位表は、カレンダーの下に出す (前の #todo は、カレンダーを開く) */
+const viewNow=()=>{const k0=location.hash.slice(1),k=k0==='todo'?'cal':k0;return k==='chat'||k==='cal'||FAM.includes(k)?k:'top'};
 function render(toEnd){
   const view=viewNow(),main=$('#main'),fam=FAM.includes(view),j=activeJob(),on=!!j;
   const near=main.scrollHeight-main.scrollTop-main.clientHeight<160;
-  $('#t-top').toggleAttribute('aria-current',view==='top');$('#t-chat').toggleAttribute('aria-current',view==='chat');$('#t-shelf').toggleAttribute('aria-current',fam);$('#t-todo').hidden=!S.exec;$('#t-todo').toggleAttribute('aria-current',view==='todo');$('#t-cal').toggleAttribute('aria-current',view==='cal');
+  $('#t-top').toggleAttribute('aria-current',view==='top');$('#t-chat').toggleAttribute('aria-current',view==='chat');$('#t-shelf').toggleAttribute('aria-current',fam);$('#t-cal').toggleAttribute('aria-current',view==='cal');
   const all=view==='chat'&&S.room==='all',cal=view==='chat'&&!all&&S.filter==='seibi',un=unread();if(un&&!all)$('#t-chat').dataset.n=String(un);else delete $('#t-chat').dataset.n;
   $('#txt').placeholder=all?'みんなへの伝言を書く':'自分のメモ・質問を書く';
   const rm=$('#rooms');rm.style.display=view==='chat'?'':'none';document.body.classList.toggle('pub',all);document.body.classList.toggle('chatv',view==='chat');
@@ -1974,8 +1975,7 @@ function render(toEnd){
   const v=$('#view');let tight=on&&view==='top';document.body.classList.toggle('mini',tight);
   if(view==='chat'){viewChat();if(cal){if(toEnd)main.scrollTop=0}else if(toEnd||near)requestAnimationFrame(()=>{main.scrollTop=main.scrollHeight})}
   else if(view==='top')viewTop();
-  else if(view==='todo'){v.replaceChildren();viewTodo(v)}
-  else if(view==='cal'){v.replaceChildren();viewCal(v)}
+  else if(view==='cal'){v.replaceChildren();viewCal(v);viewTodo(v)}
   else{
     v.replaceChildren();const b=S.book&&books().find(x=>x.key===S.book);
     if(b)viewBook(v,b);
