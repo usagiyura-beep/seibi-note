@@ -12,7 +12,7 @@ import REF from "../seed/ref.json";
 import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-08.8";
+const VERSION = "2026-12-08.9";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -57,7 +57,7 @@ export default {
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
       if (p === "/api/seed/ref" && req.method === "GET") return seedRef(env, url);
       if (p === "/api/seed/cars" && req.method === "GET") return seedCars(env, url);
-      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
+      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/prefs", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
       return json({ error: "server", detail: String(e?.message || e).slice(0, 200) }, 500);
@@ -160,6 +160,11 @@ async function seedCars(env, url) {
   return json({ ok: r.ok, changed: (j.rev || 0) - (j.prev || 0), of: ops.length });
 }
 
+/* 通知の種類: pre = 予定の1時間前、at = 予定の時刻、start = だれかが作業を始めた、ask = 終え忘れの確認。端末ごとに止められる */
+const KINDS = ["pre", "at", "start", "ask"];
+const offList = m => (Array.isArray(m) ? m : []).filter(k => KINDS.includes(k)).join(",");
+const muted = (s, k) => String(s.off || "").split(",").includes(k);
+
 /* ---------- 保存先 ---------- */
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -171,6 +176,8 @@ export class Room extends DurableObject {
     sql.exec("CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, type TEXT NOT NULL, body BLOB NOT NULL, at INTEGER NOT NULL)");
     sql.exec("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT)");
     sql.exec("CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, who TEXT, job TEXT, at INTEGER NOT NULL)");
+    /* uid = その端末を使っている人 (予定の通知の送り先)。off = その端末で止めている通知の種類 (pre,at,start,ask をカンマ区切り) */
+    for (const c of ["uid TEXT", "off TEXT"]) { try { sql.exec("ALTER TABLE subs ADD COLUMN " + c); } catch {} }
     this.rev = sql.exec("SELECT COALESCE(MAX(rev),0) AS r FROM docs").one().r;
     this.epoch = this.kv("epoch") || this.kv("epoch", b64url(crypto.getRandomValues(new Uint8Array(9))));
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -192,8 +199,10 @@ export class Room extends DurableObject {
     if (p === "/api/sync") return json(this.sync(Number(url.searchParams.get("since")) || 0, url.searchParams.get("epoch") || ""));
     if (p === "/api/export") return json(this.sync(0, ""));
     if (p === "/api/write" && req.method === "POST") {
-      const b = await req.json(), r = this.write(b);
-      if ((b?.ops || []).some(o => String(o?.path || "").startsWith("jobs/"))) await this.plan();
+      const b = await req.json(), r = this.write(b), started = this.started; this.started = [];
+      if ((b?.ops || []).some(o => /^(jobs|plans)\//.test(String(o?.path || "")))) await this.plan();
+      /* 新しく始まった作業は、全員の端末に知らせる (返事は待たせない) */
+      if (started.length) this.ctx.waitUntil(Promise.all(started.map(j => this.announce(j, url.origin))).catch(() => {}));
       return json(r);
     }
     if (p === "/photo/put") {
@@ -217,8 +226,8 @@ export class Room extends DurableObject {
       if (b.off) { this.sql.exec("DELETE FROM subs WHERE endpoint = ?", String(b.off)); return json({ ok: true }); }
       const okUrl = /^https:\/\//.test(s.endpoint || "") || (this.env.DEV_HTTP_PUSH === "1" && /^http:\/\/127\.0\.0\.1:/.test(s.endpoint || ""));   // DEV_HTTP_PUSH は手元の確認用
       if (!okUrl || !s.keys?.p256dh || !s.keys?.auth) return json({ error: "sub" }, 400);
-      this.sql.exec("INSERT INTO subs(endpoint,p256dh,auth,who,job,at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, who=excluded.who, job=excluded.job, at=excluded.at",
-        s.endpoint, s.keys.p256dh, s.keys.auth, String(b.who || "").slice(0, 40), String(b.job || "").slice(0, 60), Date.now());
+      this.sql.exec("INSERT INTO subs(endpoint,p256dh,auth,who,job,at,uid,off) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, who=excluded.who, job=excluded.job, at=excluded.at, uid=excluded.uid, off=excluded.off",
+        s.endpoint, s.keys.p256dh, s.keys.auth, String(b.who || "").slice(0, 40), String(b.job || "").slice(0, 60), Date.now(), String(b.uid || "").slice(0, 80), offList(b.mute));
       await this.plan();
       return json({ ok: true });
     }
@@ -226,14 +235,22 @@ export class Room extends DurableObject {
       const b = await req.json();
       const job = String(b.job || "").slice(0, 60);
       this.sql.exec("UPDATE subs SET job = ?, who = ? WHERE endpoint = ?", job, String(b.who || "").slice(0, 40), String(b.endpoint || ""));
+      if (b.uid) this.sql.exec("UPDATE subs SET uid = ? WHERE endpoint = ?", String(b.uid).slice(0, 80), String(b.endpoint || ""));
       if (job && Number(b.plan) > 0) this.kv("plan:" + job, String(Math.min(1440, Math.round(Number(b.plan)))));
+      await this.plan();
+      return json({ ok: true });
+    }
+    /* 通知の種類ごとのオン・オフ (その端末だけ) */
+    if (p === "/api/push/prefs" && req.method === "POST") {
+      const b = await req.json();
+      this.sql.exec("UPDATE subs SET off = ? WHERE endpoint = ?", offList(b.mute), String(b.endpoint || ""));
       await this.plan();
       return json({ ok: true });
     }
     if (p === "/api/push/test" && req.method === "POST") {
       const b = await req.json(), s = this.sql.exec("SELECT * FROM subs WHERE endpoint = ?", String(b.endpoint || "")).toArray()[0];
       if (!s) return json({ error: "no-sub" }, 404);
-      const r = await this.push(s, { title: "整備ノート", body: "通知のテストです。この通知が出れば、終え忘れの確認も届きます。", tag: "test", url: "/#top" }, url.origin);
+      const r = await this.push(s, { title: "整備ノート", body: "通知のテストです。この通知が出れば、この端末に通知が届きます。", tag: "test", url: "/#top" }, url.origin);
       return json({ ok: r >= 200 && r < 300, status: r });
     }
     return json({ error: "not-found" }, 404);
@@ -247,7 +264,7 @@ export class Room extends DurableObject {
   }
   /* 書き込み。update は今ある内容に上書きで足す (ほかの端末が別の項目を直していても消さない)。終わったら全員に配る */
   write(b) {
-    const prev = this.rev, out = [];
+    const prev = this.rev, out = []; this.started ||= [];
     for (const o of (Array.isArray(b?.ops) ? b.ops : []).slice(0, 50)) {
       const path = String(o?.path || "");
       if (!/^[a-z][a-z0-9_]{0,30}\/[^\u0000-\u001f]{1,300}$/.test(path)) continue;
@@ -258,6 +275,7 @@ export class Room extends DurableObject {
       else if (o.op === "set") data = o.data && typeof o.data === "object" ? o.data : {};
       else if (o.op === "add") { if (cur) continue; data = o.data && typeof o.data === "object" ? o.data : {}; }   // まだないときだけ入れる
       else continue;
+      if (path.startsWith("jobs/") && (!cur || cur.data === null) && data && data.start && !data.end && Date.now() - data.start < 10 * 6e4) (this.started ||= []).push({ id: path.slice(5), ...data });
       const text = data === null ? null : JSON.stringify(data);
       if (text !== null && text.length > MAX_DOC) throw new Error("doc too large");
       this.rev++;
@@ -291,24 +309,63 @@ export class Room extends DurableObject {
     const first = j.ask ? j.ask + wait : (j.res || j.start) + (plan || 60) * 6e4 + 36e5, s = this.sent(j);
     return s.n >= 5 ? Infinity : s.t >= first ? s.t + 36e5 : first;
   }
+  /* 予定 (plans/<id>: by = 入れた人、at = 予定の時刻、time、work、carId) の通知。1時間前 (pre) と時刻 (at) に、入れた本人の端末へ送る。
+     送ったかどうかは kv の ps:<id> に、そのときの at といっしょに覚える (時刻を直したら、もう一度送る) */
+  docOf(path) { const r = this.sql.exec("SELECT data FROM docs WHERE path = ?", path).toArray()[0]; try { return r?.data ? JSON.parse(r.data) : null; } catch { return null; } }
+  plans() {
+    return this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'plans/%' AND data IS NOT NULL").toArray()
+      .map(r => { try { return { id: r.path.slice(6), ...JSON.parse(r.data) }; } catch { return null; } }).filter(p => p && p.by && Number(p.at) > 0);
+  }
+  psent(p) { let s = null; try { s = JSON.parse(this.kv("ps:" + p.id) || "null"); } catch {} return s || {}; }
+  /* まだ送っていない通知の時刻 (pre は時刻の1時間前。5分前を過ぎたら送らない。at は時刻から15分のあいだ) */
+  pdue(p, now) {
+    const s = this.psent(p), out = [];
+    if (s.pre !== p.at && now < p.at - 5 * 6e4) out.push([p.at - 36e5, "pre"]);
+    if (s.at !== p.at && now < p.at + 15 * 6e4) out.push([p.at, "at"]);
+    return out;
+  }
   async plan() {
+    const now = Date.now();
     const have = new Set(this.sql.exec("SELECT DISTINCT job FROM subs WHERE job <> ''").toArray().map(r => r.job));
     const times = this.jobs().filter(j => have.has(j.id)).map(j => this.due(j)).filter(t => t < Infinity);
+    for (const p of this.plans()) for (const [t] of this.pdue(p, now)) times.push(t);
     if (!times.length) { await this.ctx.storage.deleteAlarm(); return; }
-    await this.ctx.storage.setAlarm(Math.max(Date.now() + 5000, Math.min(...times)));
+    await this.ctx.storage.setAlarm(Math.max(now + 5000, Math.min(...times)));
   }
   async alarm() {
     const now = Date.now(), origin = this.kv("origin") || "";
     for (const j of this.jobs()) {
       if (this.due(j) > now + 30000) continue;
-      const subs = this.sql.exec("SELECT * FROM subs WHERE job = ?", j.id).toArray();
+      const subs = this.sql.exec("SELECT * FROM subs WHERE job = ?", j.id).toArray().filter(s => !muted(s, "ask"));
       if (!subs.length) continue;
       const s = this.sent(j);
       this.kv("sent:" + j.id, JSON.stringify({ t: now, n: s.n + 1, ask: j.ask || 0 }));
       const msg = { title: "作業は終わりましたか?", body: "「" + String(j.work || "作業").slice(0, 40) + "」が予定の時間を過ぎています。開いて、終了か続行かを選んでください。", tag: "ask-" + j.id, url: "/#top" };
       await Promise.all(subs.map(s => this.push(s, msg, origin)));
     }
+    for (const p of this.plans()) {
+      const dues = this.pdue(p, now).filter(([t]) => t <= now + 30000);
+      if (!dues.length) continue;
+      const s = this.psent(p), name = [this.docOf("cars/" + (p.carId || ""))?.name, p.work].filter(Boolean).join(" ・ ").slice(0, 50) || "作業", at = String(p.time || "").slice(0, 5);
+      const kind = dues.some(d => d[1] === "at") ? "at" : "pre", left = Math.round((p.at - now) / 6e4);
+      for (const [, k] of dues) s[k] = p.at;
+      if (kind === "at") s.pre = p.at;
+      this.kv("ps:" + p.id, JSON.stringify(s));
+      const subs = this.sql.exec("SELECT * FROM subs WHERE uid = ?", String(p.by)).toArray().filter(x => !muted(x, kind));
+      const msg = kind === "at" ? { title: "作業の予定の時刻です", body: (at ? at + " になりました。" : "") + "「" + name + "」の予定の時刻です。開いて「作業を始める」を押してください。", tag: "plan-" + p.id, url: "/#cal" }
+        : { title: "もうすぐ作業の予定です", body: (at ? at + " から" : "") + "「" + name + "」の予定です (あと" + (left >= 55 ? "1時間" : Math.max(1, left) + "分") + ")。", tag: "plan-" + p.id, url: "/#cal" };
+      await Promise.all(subs.map(x => this.push(x, msg, origin)));
+    }
     await this.plan();
+  }
+  /* 作業が始まったことを、全員の端末に知らせる (始めた本人の端末と、この通知を止めている端末を除く) */
+  async announce(j, origin) {
+    const name = [this.docOf("cars/" + (j.carId || ""))?.name, j.work].filter(Boolean).join(" ・ ").slice(0, 50) || "作業";
+    const id = String(j.by || "").startsWith("n:") ? String(j.by).slice(2) : "";
+    const who = (id && (this.docOf("accts/" + encodeURIComponent(id))?.name || id)) || String(j.who || "").split(/[、,]/)[0].trim();
+    const subs = this.sql.exec("SELECT * FROM subs").toArray().filter(s => !muted(s, "start") && !(j.by && s.uid === j.by) && !(who && s.who === who));
+    const msg = { title: "作業が始まりました", body: (who ? who + " さんが" : "部員が") + "「" + name + "」を始めました。", tag: "start-" + j.id, url: "/#top" };
+    await Promise.all(subs.map(s => this.push(s, msg, origin)));
   }
   async push(s, msg, origin) {
     if (origin) this.kv("origin", origin);

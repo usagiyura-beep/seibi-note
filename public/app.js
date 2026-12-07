@@ -176,12 +176,20 @@ function gate(info, why) {
   } else gate(info || { pass: false }, info ? "" : "");
 })();
 
-/* ---------- 通知 (終え忘れの確認) ---------- */
+/* ---------- 通知 (予定の1時間前・予定の時刻・だれかが作業を始めた・終え忘れの確認) ---------- */
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 let job = { id: "", plan: 0 }, endpoint = LS.get("seibi-push") || "";
+/* 通知の種類ごとのオン・オフ (この端末だけ)。止めている種類を seibi-mute に覚え、サーバーにも伝える */
+const KINDS = [["pre", "自分の予定の1時間前"], ["at", "自分の予定の時刻"], ["start", "だれかが作業を始めたとき"], ["ask", "終え忘れの確認 (予定時間を1時間過ぎたとき)"]];
+const mute = () => (LS.get("seibi-mute") || "").split(",").filter(k => KINDS.some(x => x[0] === k));
+async function setMute(k, off) {
+  const m = mute().filter(x => x !== k); if (off) m.push(k);
+  LS.set("seibi-mute", m.join(","));
+  if (endpoint) { const r = await post("push/prefs", { endpoint, mute: m }); if (!r.ok) throw new Error("prefs " + r.status); }
+}
 async function pushOn() {
   if (!pushOK) return "none";
   if ((await Notification.requestPermission()) !== "granted") return "denied";
@@ -189,10 +197,10 @@ async function pushOn() {
   let sub = await reg.pushManager.getSubscription();
   if (sub) { const cur = sub.options?.applicationServerKey; if (cur && btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== vk) { await sub.unsubscribe(); sub = null; } }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(vk) });
-  const r = await post("push/sub", { sub: sub.toJSON(), who: acct?.name || "", job: job.id });
+  const r = await post("push/sub", { sub: sub.toJSON(), who: acct?.name || "", uid: acct?.id || "", job: job.id, mute: mute() });
   if (!r.ok) throw new Error("sub " + r.status);
   endpoint = sub.endpoint; LS.set("seibi-push", endpoint);
-  if (job.id) post("push/job", { endpoint, job: job.id, who: acct?.name || "", plan: job.plan }).catch(() => {});
+  if (job.id) post("push/job", { endpoint, job: job.id, who: acct?.name || "", uid: acct?.id || "", plan: job.plan }).catch(() => {});
   return "on";
 }
 async function pushOff() {
@@ -273,7 +281,7 @@ function howto(first) {
     el("h1", null, first ? (me ? me + " さん、" : "") + "次はホーム画面に入れましょう" : "ホーム画面への入れ方"),
     el("p", null, "ホーム画面に入れると、アイコンからすぐ開けて、画面が広くなり、終え忘れの通知も受け取れます。入れなくても、このまま使えます。"),
     tabs, top, list, say,
-    el("p", { class: "hw-note" }, "押す場所や名前は、スマホの版によって少しちがうことがあります。この案内は、「本棚」の「伝言・その他」を開いた中の「このアプリ」から、いつでも見られます。"),
+    el("p", { class: "hw-note" }, "押す場所や名前は、スマホの版によって少しちがうことがあります。この案内は、「本棚」の「その他」を開いた中の「このアプリ」から、いつでも見られます。"),
     el("div", { class: "hw-foot" }, el("button", { type: "button", class: first ? "" : "pri", style: "min-height:64px;font-size:19px;font-weight:900;border-radius:16px", onclick: close }, first ? "閉じて、使い始める" : "閉じる"))));
   document.addEventListener("seibi-install", paint);
   paint(); document.body.append(box);
@@ -454,10 +462,10 @@ function panel() {
   hello.then(info => aiBox.replaceChildren(aiRow(info), verRow(info)));
   const paint = () => {
     const st = pushState();
-    const say = st === "on" ? "通知はオンです。作業の予定時間を1時間過ぎると、この端末に「作業は終わりましたか?」と届きます。"
+    const say = st === "on" ? "通知はオンです。下の4つを、この端末に届けます。いらないものは、押して止められます。"
       : st === "denied" ? "通知がこの端末の設定で止められています。端末の設定で、このアプリの通知を許可してください。"
       : st === "none" ? (ios && !standalone ? "iPhone は、共有から「ホーム画面に追加」して、ホーム画面のアイコンから開くと通知を使えます (iOS 16.4 以降)。" : "この端末やブラウザでは通知を使えません。開いているあいだの確認は、これまでどおり画面に出ます。")
-      : "通知をオンにすると、アプリを閉じていても、終え忘れの確認が届きます。";
+      : "通知をオンにすると、アプリを閉じていても、自分の予定の1時間前と時刻、だれかが作業を始めたこと、終え忘れの確認が届きます。あとで、種類ごとに止められます。";
     const note = el("div", { class: "draft", role: "status" });
     const act = f => async e => { const b = e.currentTarget; b.disabled = true; try { await f(); } catch { note.textContent = "うまくいきませんでした。電波のよい場所でもう一度押してください。"; } b.disabled = false; if (!note.textContent) paint(); };
     box.replaceChildren(...[
@@ -465,7 +473,8 @@ function panel() {
       peopleRow(),
       el("div", { class: "row" }, el("button", { type: "button", onclick: () => howto(false) }, "ホーム画面への入れ方を見る")),
       el("div", { class: "time" }, say),
-      st === "off" && el("div", { class: "row wide" }, el("button", { type: "button", class: "pri", style: "min-height:68px;font-size:20px", onclick: act(async () => { const r = await pushOn(); if (r === "denied") note.textContent = "通知が許可されませんでした。"; }) }, "終え忘れの通知を受け取る")),
+      st === "off" && el("div", { class: "row wide" }, el("button", { type: "button", class: "pri", style: "min-height:68px;font-size:20px", onclick: act(async () => { const r = await pushOn(); if (r === "denied") note.textContent = "通知が許可されませんでした。"; }) }, "通知を受け取る")),
+      st === "on" && el("div", { style: "display:grid;gap:6px" }, KINDS.map(([k, t]) => { const off = mute().includes(k); return el("button", { type: "button", "aria-pressed": String(!off), style: "min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:15px;font-weight:700;padding:6px 14px" + (off ? ";color:var(--mute)" : ";border-color:var(--ink)"), onclick: act(() => setMute(k, !off)) }, el("span", null, t), el("b", { style: "flex:none" }, off ? "オフ" : "オン")); })),
       st === "on" && el("div", { class: "row" },
         el("button", { type: "button", onclick: act(async () => { const r = await post("push/test", { endpoint }); const j = await r.json().catch(() => ({})); note.textContent = j.ok ? "テストの通知を送りました。数秒で届きます。" : "通知を送れませんでした。「通知を止める」を押してから、もう一度オンにしてください。"; }) }, "テストの通知を送る"),
         el("button", { type: "button", class: "ghost", onclick: act(pushOff) }, "通知を止める")),
@@ -495,7 +504,7 @@ window.SEIBI_APP = {
     id = id || ""; plan = Math.round(plan || 0);
     if (id === job.id && plan === job.plan) return;
     const fresh = id && id !== job.id; job = { id, plan };
-    if (endpoint) post("push/job", { endpoint, job: id, who: acct?.name || "", plan }).catch(() => {});
+    if (endpoint) post("push/job", { endpoint, job: id, who: acct?.name || "", uid: acct?.id || "", plan }).catch(() => {});
     if (fresh) nudge();
   }
 };
