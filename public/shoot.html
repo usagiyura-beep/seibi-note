@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="6aa26ae042"</script>
+<script>window.SEIBI_B="87cc97771a"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -90,6 +90,12 @@ body.chatv #view .msg .fr{border-width:2px;border-radius:5px}body.chatv #view .m
 body.chatv #view .row{gap:6px}body.chatv #view .row button{min-height:40px;padding:4px 12px;font-size:14px}
 body.chatv #view .time,body.chatv #view .legend,body.chatv #view .draft{font-size:12px}body.chatv #view .cap{font-size:14px}
 body.chatv #view .tag,body.chatv #view .aic,body.chatv #view .okc,body.chatv #view .fc{font-size:12px}
+/* やりとりは、長い文と灰色の箱をたたむ (LINEのように数行で切り、「もっと見る」で広げる) */
+.lc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc,5);line-clamp:var(--lc,5);overflow:hidden}.lc1{--lc:1}.lc2{--lc:2}.lc4{--lc:4}
+button.more{display:none;min-height:32px;padding:2px 4px;font-size:12px;border:0;background:none;color:var(--mute);font-weight:700;white-space:nowrap}
+.fu.fo .more,.fu.op .more{display:inline-flex;align-items:center}.fu.fo .x2{display:none}
+.row .more{margin-left:auto}.bot>.more{justify-self:end}
+body.chatv #view .row button.more{min-height:32px;padding:2px 4px;font-size:12px}
 .fixb{gap:8px;margin:10px 0}.aibtn{border-color:var(--ai);color:var(--ai);min-height:64px;font-size:19px;display:grid;gap:2px;line-height:1.25}.aibtn small{font-size:12px;font-weight:500}
 .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .rooms button{min-height:68px;display:grid;gap:2px;justify-items:center;align-content:center;font-size:17px;font-weight:900;line-height:1.25;padding:6px;border-width:2px;border-radius:14px}
@@ -282,7 +288,7 @@ const NUM='①②③④⑤⑥⑦⑧';
 const GL='操作したところ',YL='ボルト・ナット',MM=[8,10,12,13,14,17,19,21,22,24],ACT={off:'外した',on:'取り付けた',lo:'ゆるめた',ti:'締めた',re:'抜いて差し直した',x:'そのほか'};
 /* 黄色の枠の「どうしたか」。そのほか (x) は自分で書いた言葉 (at)。規定トルクを聞くのは、取り付けた・締めた・そのほか のとき */
 const actOf=m=>m.act==='x'?(m.at||'そのほか'):ACT[m.act]||'',needTq=a=>a==='on'||a==='ti'||a==='x';
-const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0,works:[]};
+const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0,works:[],openB:new Set()};
 let db=null,assets=null,sample=null,uid=null,canImg=false;
 /* アプリ版 (claude.ai の外で動かす版) では、土台の app.js が window.SEIBI_APP を用意する: 使っている人の名前、通知の設定の欄、いま入っている作業の受け取り。claude.ai のデモでは null */
 const APP=window.SEIBI_APP||null;
@@ -706,19 +712,20 @@ function openAsk(j,manual){
 }
 function jobBubble(j,end){
   const name=[carName(j.carId)||'車未設定',j.work].join(' ・ ');
-  if(end)return h('div',{class:'msg'},h('div',{class:'bot wide'},h('div',{class:'meta'},h('span',{class:'tag'},'作業終了'),hm(j.end)+' ・ '+name),
+  if(end)return h('div',{class:'msg'},h('div',{class:'bot wide'+foldCls('e'+j.id),'data-f':'e'+j.id},h('div',{class:'meta'},h('span',{class:'tag'},'作業終了'),hm(j.end)+' ・ '+name),
     h('div',null,'作業時間 ',h('b',null,span(dur(j))),j.people?' ・ '+j.people+'人':'',j.who?' ・ '+j.who:''),
     S.working.has(sumKey(j))?h('div',{class:'ai'},h('span',{class:'spin'}),'AIが写真の記録から工程のまとめを作っています…')
-      :j.sum?.st==='done'&&h('div',{class:j.sum.ok?'':'ai'},!j.sum.ok&&h('span',{class:'aic'},'AI'),'工程のまとめを'+(revOf(j.key)?'本棚':'仮の本棚')+'に入れました。'+(j.sum.head||'')),
-    h('div',{class:'row'},h('button',{type:'button',onclick:()=>openEnd(j)},'時間を直す'),books().some(b=>b.key===j.key)&&h('button',{type:'button',onclick:()=>openBook(j.key)},'この作業の記録を見る'))));
-  const steps=stepsOf(j),ai=j.plan==='ai',wait=S.working.has(j.id);
-  return h('div',{class:'msg'},h('div',{class:'bot wide'},h('div',{class:'meta'},h('span',{class:'tag d'},'作業開始'),hm(j.start)+' ・ '+name+(j.who?' ・ '+j.who:'')),
+      :j.sum?.st==='done'&&h('div',{class:(j.sum.ok?'':'ai')+(isOpen('e'+j.id)?'':' lc lc2')},!j.sum.ok&&h('span',{class:'aic'},'AI'),'工程のまとめを'+(revOf(j.key)?'本棚':'仮の本棚')+'に入れました。'+(j.sum.head||'')),
+    h('div',{class:'row'},h('button',{type:'button',onclick:()=>openEnd(j)},'時間を直す'),books().some(b=>b.key===j.key)&&h('button',{type:'button',onclick:()=>openBook(j.key)},'この作業の記録を見る'),foldTog('e'+j.id))));
+  /* 進行中の作業の説明の文は、たたんでいる間は出さない (ボタンは残す) */
+  const steps=stepsOf(j),ai=j.plan==='ai',wait=S.working.has(j.id),fid='s'+j.id,help=!j.end&&!j.pause;
+  return h('div',{class:'msg'},h('div',{class:'bot wide'+foldCls(fid,help),'data-f':fid},h('div',{class:'meta'},h('span',{class:'tag d'},'作業開始'),hm(j.start)+' ・ '+name+(j.who?' ・ '+j.who:'')),
     wait&&h('div',{class:'ai'},h('span',{class:'spin'}),'本棚の記録を調べて、AIが作業案内をまとめています…'),
-    steps&&h('div',{class:ai?'ai':''},ai&&h('span',{class:'aic'},'AI'),(ai?'予想した手順: ':'手順: ')+steps.map((s,i)=>(i+1)+'. '+s.t).join(' / ')),
+    steps&&h('div',{class:(ai?'ai':'')+(isOpen(fid)?'':' lc lc2')},ai&&h('span',{class:'aic'},'AI'),(ai?'予想した手順: ':'手順: ')+steps.map((s,i)=>(i+1)+'. '+s.t).join(' / ')),
     !j.end&&j.pause&&h('div',{class:'warn'},'中断中 ('+hm(j.pause)+'〜)。「作業を始める」から続きを引き継げます。'),
-    !j.end&&!j.pause&&(j.id===S.my?h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>{location.hash='#guide'}},'作業案内を見る'))
-      :[h('div',{class:'time'},'進行中の作業です。入ると、この端末で撮る写真がこの作業の記録に入ります。'),h('div',{class:'row'},h('button',{type:'button',onclick:()=>guard(()=>joinJob(j,[]))},'この作業に入る'))]),
-    !j.end&&!j.pause&&j.id===S.my&&h('div',{class:'time'},'写真を送ると、この作業の記録として手順の順に並べます。関係ない写真は「その他」に分けます。終わったら上の「終える」で作業時間を記録します。')));
+    !j.end&&!j.pause&&(j.id===S.my?h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>{location.hash='#guide'}},'作業案内を見る'),foldTog(fid))
+      :[h('div',{class:'time x2'},'進行中の作業です。入ると、この端末で撮る写真がこの作業の記録に入ります。'),h('div',{class:'row'},h('button',{type:'button',onclick:()=>guard(()=>joinJob(j,[]))},'この作業に入る'),foldTog(fid))]),
+    !j.end&&!j.pause&&j.id===S.my&&h('div',{class:'time x2'},'写真を送ると、この作業の記録として手順の順に並べます。関係ない写真は「その他」に分けます。終わったら上の「終える」で作業時間を記録します。'),!help&&foldTog(fid)));
 }
 /* 最後の確認: 締めた・戻した部品の写真をAIが見て、位置と本数を数える */
 async function finCheck(it,blob){
@@ -827,6 +834,22 @@ function photo(it,onclick,marks){
 /* 枠を書き込む入口。写真や図が出るところには、どこにもこのボタンを置く (やりとり・みんなのやりとり・本棚の本・手順書の図・作業案内・直す画面・最後の確認の写真) */
 const drawBtn=(it,long)=>h('button',{type:'button',onclick:()=>openDraw(it.id)},(it.marks||[]).some(m=>m.c)?'枠を直す・足す':long?'枠を書き込む (緑・黄)':'枠を書き込む');
 const frameLines=it=>(it.marks||[]).map((m,i)=>m.c?markLine(m,i):null);
+/* たたむ (ライカさん 2026-12-08「大きすぎるので折りたたんで広げられるように」「長すぎるメッセージは折りたたむ」「ラインみたいに」):
+   やりとりの長い文と灰色の箱は数行で切り、小さい「もっと見る」で広げ、「たたむ」で戻す。広げたものは S.openB に覚える (画面を閉じるまで) */
+const isOpen=id=>S.openB.has(id);
+function foldFlip(id,btn){
+  const main=$('#main'),u=btn.closest('.fu'),y=u?u.getBoundingClientRect().top:0;
+  if(S.openB.has(id))S.openB.delete(id);else S.openB.add(id);
+  render();
+  /* 押した箱の上の端が動かないようにする (たたんだとき、箱が画面の上に隠れていたら見えるところまで戻す) */
+  requestAnimationFrame(()=>{const n=[...document.querySelectorAll('#view .fu')].find(e=>e.dataset.f===id);if(n)main.scrollTop+=n.getBoundingClientRect().top-Math.max(y,main.getBoundingClientRect().top+6)});
+}
+const foldTog=id=>{const open=isOpen(id);return h('button',{type:'button',class:'more','aria-expanded':String(open),onclick:e=>foldFlip(id,e.currentTarget)},open?'たたむ ▲':'もっと見る ▼')};
+const foldCls=(id,must)=>' fu'+(isOpen(id)?' op':must?' fo':'');
+const longP=(it,id)=>h('p',null,h('span',{class:isOpen(id)?null:'lc'},it.text));
+const longText=(it,id)=>[longP(it,id),foldTog(id)];
+/* 切れている文があるものだけ「もっと見る」を出す (画面に出したあとで測る) */
+function foldFit(v){for(const u of v.querySelectorAll('.fu:not(.op):not(.fo)'))if([...u.querySelectorAll('.lc')].some(e=>e.scrollHeight>e.clientHeight+2))u.classList.add('fo')}
 /* AIが書いたものは青。人が直すか確認すると黒になる */
 function writing(it){
   if(it.fin)return[...finLines(it,0),...frameLines(it)];
@@ -841,22 +864,30 @@ function label(it){
   return h('div',{class:'meta'},h('span',{class:'tag '+(k==='dengon'?'d':k==='other'?'o':'')},CATS[k]),
     k==='seibi'?[carName(it.carId)||'車未設定',it.work||'作業未設定',it.part].filter(Boolean).join(' ・ '):'');
 }
-function botBubble(it,tips){
+function botBubble(it,book){
   if(it.ai==='wait'&&!stuck(it))return h('div',{class:'bot'},h('div',null,h('span',{class:'spin'}),'仕分け中…'),it.kind==='photo'&&h('div',{class:'row'},drawBtn(it)));
   if(!it.cat)return h('div',{class:'bot'},h('div',null,it.ai==='busy'?'いまAIが混んでいて仕分けできませんでした。':it.ai==='none'?'この画面ではAIの自動仕分けが使えません。':'自動で仕分けできませんでした。'),
     h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>openEdit(it.id)},'手で仕分ける'),sample&&h('button',{type:'button',onclick:()=>retry(it)},'もう一度'),it.kind==='photo'&&drawBtn(it)));
-  const seibiPhoto=it.cat==='seibi'&&it.kind==='photo';
-  return h('div',{class:'bot'},label(it),it.cap&&h('div',{class:'cap'+(it.capAi?' ai':'')},it.cap),
+  const seibiPhoto=it.cat==='seibi'&&it.kind==='photo',open=isOpen(it.id),tips=book&&tipsFor(book);
+  /* たたんでいる間に隠すもの: 枠と書き込みの行、AIに書き込みを頼むボタン、次に撮る写真などの案内。残すのは 見出し・説明 (2行)・注意・「合ってる」 */
+  const lines=K(seibiPhoto?writing(it):it.kind==='photo'&&frameLines(it)),
+    ask=K(seibiPhoto&&!it.fin&&it.mk==='wait'&&stuck(it)&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>reMark(it)},'AIに書き込みを頼む')),
+      seibiPhoto&&!it.fin&&(it.mk==='fail'||!it.mk)&&sample&&canImg&&!S.aiOff&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>reMark(it)},'AIに書き込みを頼む'))),
+    fold=!open&&lines.length+ask.length+(tips?1:0)>0,x2=b=>{if(b)b.classList.add('x2');return b};
+  return h('div',{class:'bot'+foldCls(it.id,fold),'data-f':it.id},label(it),it.cap&&h('div',{class:'cap'+(it.capAi?' ai':'')+(open?'':' lc lc2')},it.cap),
     it.cat==='dengon'&&h('div',{class:'time'},'「みんなのやりとり」に出ています (全員に見えます)。'),
-    it.reply&&h('div',{class:'ai'},h('span',{class:'aic'},'AI'),it.reply),
+    it.reply&&h('div',{class:'ai'+(open?'':' lc lc4')},h('span',{class:'aic'},'AI'),it.reply),
     it.issue&&!it.ok&&h('div',{class:'warn'},'撮り直すなら今のうちに: '+it.issue),
-    seibiPhoto?writing(it):it.kind==='photo'&&frameLines(it),
-    seibiPhoto&&!it.fin&&it.mk==='wait'&&(stuck(it)?h('div',{class:'row'},h('button',{type:'button',onclick:()=>reMark(it)},'AIに書き込みを頼む')):h('div',{class:'ai'},h('span',{class:'spin'}),'AIがボルトのサイズなどを書き込み中…')),
-    seibiPhoto&&!it.fin&&(it.mk==='fail'||!it.mk)&&sample&&canImg&&!S.aiOff&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>reMark(it)},'AIに書き込みを頼む')),
+    !fold&&lines,
+    seibiPhoto&&!it.fin&&it.mk==='wait'&&!stuck(it)&&h('div',{class:'ai'},h('span',{class:'spin'}),'AIがボルトのサイズなどを書き込み中…'),
+    !fold&&ask,
     it.ai==='done'&&!it.ok&&it.conf<.75&&h('div',{class:'draft'},'自信がありません。合っているか見てください。'),
-    h('div',{class:'row'},it.ok?h('span',{class:'done'},'確定済み'):h('button',{type:'button',class:'pri',onclick:()=>confirmItems([it])},'合ってる'),h('button',{type:'button',onclick:()=>openEdit(it.id)},it.ok?'直す':'ちがう・直す'),it.kind==='photo'&&drawBtn(it),!it.ok&&h('span',{class:'draft'},'下書き')),
-    tips);
+    fold&&book&&tipMini(book),
+    h('div',{class:'row'},it.ok?h('span',{class:'done'},'確定済み'):h('button',{type:'button',class:'pri',onclick:()=>confirmItems([it])},'合ってる'),x2(h('button',{type:'button',onclick:()=>openEdit(it.id)},it.ok?'直す':'ちがう・直す')),it.kind==='photo'&&x2(drawBtn(it)),!it.ok&&h('span',{class:'draft'},'下書き'),!open&&foldTog(it.id)),
+    !fold&&tips,open&&foldTog(it.id));
 }
+/* たたんでいる間の案内は1行だけ (締め忘れの注意か、次に撮る写真) */
+const tipMini=b=>{const a=advice(b);return!a?null:a.warn?h('div',{class:'warn'},'「ドレンボルトを締める」写真がまだありません。'):a.next?h('div',{class:'time lc lc1'},'次に撮るとよい写真: ',h('b',null,a.next.t)):null};
 function openBook(key){S.book=key;if(!FAM.includes(viewNow())){S.hold=true;location.hash='#shelf'}else render();$('#main').scrollTop=0}
 function tipsFor(b){
   const a=advice(b),fl=finals(b),left=fl.filter(e=>!e.good),late=!a||!a.next||a.late;
@@ -895,9 +926,10 @@ function viewChat(){
   const last=[...S.items].reverse().find(i=>i.cat==='seibi'&&i.kind==='photo'&&own(i)),lastBook=last&&books().find(b=>b.key===bkey(last));
   const evs=[...list.map(it=>({t:it.at,it})),...jobs.flatMap(j=>j.end?[{t:j.start,j},{t:j.end,j,end:1}]:[{t:j.start,j}])].sort((x,y)=>x.t-y.t);
   for(const {it,j,end} of evs)v.append(j?jobBubble(j,end):h('div',{class:'msg'},
-    h('div',{class:'mine'+(it.kind==='photo'?'':' t')},it.kind==='photo'?photo(it,()=>openEdit(it.id)):h('p',null,it.text),h('span',{class:'time'},hm(it.at)+(it.bytes?' ・ '+kb(it.bytes):''))),
-    botBubble(it,it===last&&lastBook?tipsFor(lastBook):null)));
+    h('div',{class:'mine'+(it.kind==='photo'?'':' t'+foldCls('t'+it.id)),'data-f':'t'+it.id},it.kind==='photo'?photo(it,()=>openEdit(it.id)):longText(it,'t'+it.id),h('span',{class:'time'},hm(it.at)+(it.bytes?' ・ '+kb(it.bytes):''))),
+    botBubble(it,it===last&&lastBook?lastBook:null)));
   for(const t of S.local.filter(x=>!x.preset?.held&&!x.preset?.pub))v.append(sending(t));
+  foldFit(v);
 }
 const sending=t=>h('div',{class:'msg'},h('div',{class:'mine'},h('div',{class:'ph'},h('img',{src:t.url,alt:'送信中の写真',style:'opacity:.6'}))),
   h('div',{class:'bot'},h('div',null,!t.fail&&h('span',{class:'spin'}),t.stage),t.fail&&h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>sendPhoto(t.file,t)},'もう一度送る'),h('button',{type:'button',onclick:()=>drop(t)},'やめる'))));
@@ -906,12 +938,13 @@ function viewRoom(v){
   const list=shared(),evs=[...list.map(it=>({t:it.at,it})),...S.jobs.flatMap(j=>j.end?[{t:j.start,j},{t:j.end,j,end:1}]:[{t:j.start,j}])].sort((x,y)=>x.t-y.t),pend=S.local.filter(x=>x.preset?.pub);
   if(!evs.length&&!pend.length)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'まだ何もありません':'読み込み中…'),S.loaded?'ここは全員に見えるやりとりです。下の欄に書いた伝言や写真は、そのまま全員に出ます。作業の開始と終了も、ここに出ます。':''));
   for(const {it,j,end} of evs){if(j){v.append(jobBubble(j,end));continue}
-    const me=mine(it);
-    v.append(h('div',{class:'msg'},h('div',{class:(me?'mine':'their')+(it.kind==='photo'?'':' t')},h('span',{class:'who'},me?'自分':whoOf(it)),
-        it.kind==='photo'?photo(it,me?()=>openEdit(it.id):()=>openPic(it.id)):h('p',null,it.text),it.kind==='photo'&&it.cap&&h('span',{class:'cap'},it.cap),it.kind==='photo'&&h('div',{style:'font-size:14px;justify-self:stretch'},frameLines(it)),
+    const me=mine(it),id='r'+it.id,open=isOpen(id),fl=it.kind==='photo'?K(frameLines(it)):[];
+    v.append(h('div',{class:'msg'},h('div',{class:(me?'mine':'their')+(it.kind==='photo'?'':' t')+foldCls(id,fl.length>0),'data-f':id},h('span',{class:'who'},me?'自分':whoOf(it)),
+        it.kind==='photo'?photo(it,me?()=>openEdit(it.id):()=>openPic(it.id)):longP(it,id),it.kind==='photo'&&it.cap&&h('span',{class:'cap'+(open?'':' lc lc2')},it.cap),fl.length>0&&h('div',{class:'x2',style:'font-size:14px;justify-self:stretch'},fl),foldTog(id),
         h('span',{class:'time'},hm(it.at)+(it.pub?'':' ・ AIが伝言に仕分けた'+(it.kind==='photo'?'写真':'文')))),
       (me||it.kind==='photo')&&h('div',{class:'row',style:me?'justify-content:flex-end':null},it.kind==='photo'&&drawBtn(it),me&&h('button',{type:'button',class:'ghost',onclick:()=>openEdit(it.id)},'直す・消す'))))}
   for(const t of pend)v.append(sending(t));
+  foldFit(v);
   const m=Math.max(0,...list.map(i=>i.at));if(S.loaded&&m>S.seen){S.seen=m;try{localStorage.setItem('seibi-seen',String(m))}catch{}}
 }
 /* カレンダー (上の欄の5つ目。ライカさんの呼び名は「カレンダー」): 月の表で作業のあった日が分かり、日を押すとその日の記録が出る。ネットで調べた手順書は日付がないので出さない */
