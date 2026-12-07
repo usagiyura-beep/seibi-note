@@ -157,6 +157,11 @@ footer input[type=text],footer .send{min-height:56px}
 .cd{position:relative;min-height:48px;padding:0;border-radius:10px;font-size:16px;font-weight:500;display:grid;align-content:center;justify-items:center;line-height:1.15;color:var(--mute)}.cd b{font-weight:inherit}.cd small{font-size:11px;font-weight:700}
 .cd.has{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:900}.cd.today{border:2px solid var(--red)}.cd[aria-pressed=true]{outline:3px solid var(--red);outline-offset:1px}.cd.has[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred)}
 .cd .bar{position:absolute;left:-3px;right:-3px;bottom:-6px;height:2px;background:var(--ink);border-radius:2px;pointer-events:none}.cd .bar.l1{bottom:-10px}.cd .bar.s{left:8px}.cd .bar.e{right:8px}.calrow.thin{grid-template-columns:minmax(0,1fr);border-width:1px;padding:8px 12px}
+.caltd{display:flex;justify-content:flex-end;margin:-2px 0 10px}.caltd button{min-height:44px;font-size:15px;font-weight:700;padding:4px 14px;border:2px solid var(--red);border-radius:12px;display:inline-flex;align-items:center;gap:8px}.caltd button i{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}
+.cd.today::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--red) 5px 6.5px);opacity:.6}.cd.has.today[aria-pressed=true]::after{background:repeating-linear-gradient(135deg,transparent 0 5px,#fff 5px 6.5px);opacity:.5}.cd b,.cd small,.cd .du{position:relative;z-index:1}.cd.today:not(.has){color:var(--ink);font-weight:900}
+.cd.due{border:2px solid #17c964}.cd.today{border-color:var(--red)}.cd .du{font-style:normal;font-size:10px;font-weight:900;line-height:1.35;padding:0 4px;margin-top:1px;border-radius:5px;background:#17c964;color:#03230f}.cd .du.dn{background:var(--bg);color:#0e8f47;box-shadow:inset 0 0 0 1.5px #17c964}
+.calrow.due{border:2px solid #17c964;background:#17c9641c}.calrow.due.dn{background:transparent;opacity:.8}.duc{display:inline-block;font-size:12px;font-weight:900;border-radius:5px;padding:0 6px;margin-right:6px;line-height:1.5;background:#17c964;color:#03230f}
+.dulist{display:grid;gap:6px;margin-top:18px}.dulist h3{margin:0}.dulist button{display:grid;gap:2px;text-align:left;width:100%;padding:8px 12px;border:1px solid var(--line);border-left:6px solid #17c964;border-radius:12px;font-weight:500}.dulist button small{font-size:13px;color:var(--mute)}.dulist button small.late{color:var(--red);font-weight:700}
 .cald{margin-top:14px;display:grid;gap:8px}.cald h3{margin:0}.calrow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:6px;width:100%;border:2px solid var(--ink);border-radius:14px;font-weight:500}.calrow.nop{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
 .calrow img{width:96px;height:96px;object-fit:cover;border-radius:9px;display:block;background:var(--soft)}.calrow strong{display:block;font-size:19px;line-height:1.3}.calrow small{display:block;font-size:13px;color:var(--mute)}.calrow small.draft{color:var(--red)}
 .calth{display:flex;gap:6px;align-items:center;margin:-2px 0 6px}.calth img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--soft);cursor:pointer}.calth span{font-weight:700;color:var(--mute)}
@@ -302,6 +307,7 @@ const carFull=id=>{const c=car(id);return c?c.name+(c.model?' (型式など: '+c
 const src=it=>it.img?'/_blob/'+it.img:it.data||'';
 const pad=n=>String(n).padStart(2,'0');
 const when=it=>it.shot||it.at;
+const isDay=d=>/^\d{4}-\d\d-\d\d$/.test(d||'');
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const hm=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const kb=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.round(n/1024)+'KB';
@@ -896,28 +902,36 @@ function viewRoom(v){
 }
 /* やりとりの「整備記録」だけはカレンダー方式: 月の表で作業のあった日が分かり、日を押すとその日の記録が出る。ネットで調べた手順書は日付がないので出さない */
 function viewCal(v){
-  const days=new Map(),at=d=>{if(!days.has(d))days.set(d,{books:[],jobs:[],bars:[]});return days.get(d)},today=dkey(Date.now());
+  const days=new Map(),at=d=>{if(!days.has(d))days.set(d,{books:[],jobs:[],bars:[],dues:[]});return days.get(d)},today=dkey(Date.now());
   for(const b of books())if(!b.ref&&b.day.length===10)at(b.day).books.push(b);
   for(const j of S.jobs){const e=at(j.day||dkey(j.start));if(!e.books.some(b=>b.key===j.key))e.jobs.push(j)}
+  /* 順位表の仕事の期日は緑で出す (済んだ仕事は薄く) */
+  for(const t of S.todos)if(isDay(t.due))at(t.due).dues.push(t);
   /* 中断した作業は、始めた日から終えた日 (まだなら今日) まで細い線を伸ばす。重なるときは段を分ける (2段まで) */
   const lanes=[];
   for(const j of [...S.jobs].sort((a,b)=>a.start-b.start)){if(!j.pause&&!j.off)continue;const d0=j.day||dkey(j.start),d1=j.end?dkey(j.end):today;if(d1<=d0)continue;
     let ln=lanes.findIndex(x=>x<d0);if(ln<0)ln=lanes.length;lanes[ln]=d1;
     for(let t=new Date(d0+'T00:00');dkey(t)<=d1;t.setDate(t.getDate()+1))at(dkey(t)).bars.push({j,ln,s:dkey(t)===d0,e:dkey(t)===d1})}
-  const work=e=>e?e.books.length+e.jobs.length:0,all=[...days.keys()].filter(d=>work(days.get(d))).sort(),lastIn=mo=>all.filter(d=>d.startsWith(mo)).pop()||null;
+  const work=e=>e?e.books.length+e.jobs.length:0,all=[...days.keys()].filter(d=>work(days.get(d))).sort(),dueDays=[...days.keys()].filter(d=>days.get(d).dues.length).sort(),lastIn=mo=>all.filter(d=>d.startsWith(mo)).pop()||dueDays.filter(d=>d.startsWith(mo))[0]||null;
   if(!S.cal){const d=days.has(today)?today:all[all.length-1]||today;S.cal=d.slice(0,7);S.cday=days.has(d)?d:null}
   const [y,m]=S.cal.split('-').map(Number),n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay();
   const go=k=>()=>{const d=new Date(y,m-1+k,1);S.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);S.cday=lastIn(S.cal);render(true)};
   const cells=[];for(let i=0;i<lead;i++)cells.push(h('span'));
-  for(let d=1;d<=n;d++){const k=S.cal+'-'+pad(d),e=days.get(k),nw=work(e);
-    cells.push(h('button',{type:'button',class:'cd'+(nw?' has':'')+(k===today?' today':''),'aria-pressed':String(S.cday===k),'aria-label':m+'月'+d+'日'+(nw?' 整備記録'+nw+'件':e?' 中断した作業の途中':' 記録なし'),onclick:()=>{S.cday=k;S.calGo=true;render()}},h('b',null,String(d)),nw>0&&h('small',null,nw+'件'),
+  for(let d=1;d<=n;d++){const k=S.cal+'-'+pad(d),e=days.get(k),nw=work(e),nd=e?e.dues.length:0,no=e?e.dues.filter(t=>todoState(t)!=='done').length:0;
+    cells.push(h('button',{type:'button',class:'cd'+(nw?' has':'')+(nd?' due':'')+(k===today?' today':''),'aria-pressed':String(S.cday===k),'aria-label':m+'月'+d+'日'+(nw?' 整備記録'+nw+'件':e&&e.bars.length?' 中断した作業の途中':' 記録なし')+(nd?' 期日の仕事'+nd+'件':''),onclick:()=>{S.cday=k;S.calGo=true;render()}},h('b',null,String(d)),nw>0&&h('small',null,nw+'件'),nd>0&&h('em',{class:'du'+(no?'':' dn')},'期日'+(nd>1?nd:'')),
       e&&e.bars.filter(x=>x.ln<2).map(x=>h('u',{class:'bar'+(x.s?' s':'')+(x.e?' e':'')+(x.ln?' l1':'')}))))}
-  const inMonth=all.filter(d=>d.startsWith(S.cal)).length;
-  v.append(h('div',{class:'calh'},h('button',{type:'button','aria-label':'前の月',onclick:go(-1)},'←'),h('strong',null,y+'年'+m+'月',h('small',null,inMonth?'作業のあった日 '+inMonth+'日':'この月の整備記録はありません')),h('button',{type:'button','aria-label':'次の月',onclick:go(1)},'→')),
+  const inMonth=all.filter(d=>d.startsWith(S.cal)).length,dueIn=dueDays.filter(d=>d.startsWith(S.cal)).reduce((x,d)=>x+days.get(d).dues.length,0);
+  v.append(h('div',{class:'calh'},h('button',{type:'button','aria-label':'前の月',onclick:go(-1)},'←'),h('strong',null,y+'年'+m+'月',h('small',null,(inMonth?'作業のあった日 '+inMonth+'日':'この月の整備記録はありません')+(dueIn?' ・ 期日 '+dueIn+'件':''))),h('button',{type:'button','aria-label':'次の月',onclick:go(1)},'→')),
+    (t=>h('div',{class:'caltd'},h('button',{type:'button','aria-label':'今日の日付に移る',onclick:()=>{S.cal=today.slice(0,7);S.cday=today;S.calGo=false;render(true)}},h('i',{'aria-hidden':'true'}),'今日 '+(t.getMonth()+1)+'/'+t.getDate()+' ('+'日月火水木金土'[t.getDay()]+') へ')))(new Date()),
     h('div',{class:'cal'},['日','月','火','水','木','金','土'].map(w=>h('i',null,w)),cells));
   const e=S.cday&&days.get(S.cday),det=h('div',{class:'cald'});v.append(det);
   if(S.cday){const dt=new Date(S.cday+'T00:00');det.append(h('h3',null,(dt.getMonth()+1)+'月'+dt.getDate()+'日 ('+'日月火水木金土'[dt.getDay()]+') の整備記録'))}
-  if(!e||!(work(e)+e.bars.length))det.append(h('div',{class:'time'},S.cday?'この日の整備記録はありません。':inMonth?'黒い日を押すと、その日の整備記録が出ます。':S.loaded?'黒くなっている日が、作業のあった日です。←で前の月を見られます。':'読み込み中…'));
+  const du=e?e.dues:[];
+  for(const t of du){const st=todoState(t);
+    det.append(h(st==='done'?'div':'button',{type:st==='done'?null:'button',class:'calrow thin due'+(st==='done'?' dn':''),onclick:st==='done'?null:()=>openStart(t.id)},
+      h('div',null,h('strong',null,h('span',{class:'duc'},'期日'),todoName(t)),h('small',null,STAR(t.lv)+[t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by].filter(Boolean).join('')),
+        h('small',null,st==='done'?'済んだ仕事です。':st==='doing'?'いま作業中です。':st==='paused'?'中断中です。押すと引き継げます。':'まだ始めていません。押すと、この仕事を始める画面が開きます。'))))}
+  if(!e||!(work(e)+e.bars.length)){if(!du.length)det.append(h('div',{class:'time'},S.cday?'この日の整備記録はありません。':inMonth?'黒い日を押すと、その日の整備記録が出ます。':S.loaded?'黒くなっている日が、作業のあった日です。←で前の月を見られます。':'読み込み中…'))}
   else{
     for(const b of e.books){const j=jobOf(b.key),dr=b.items.filter(i=>!i.ok).length;
       det.append(...K(h('button',{type:'button',class:'calrow',onclick:()=>openBook(b.key)},h('img',{src:src(b.items[0]),alt:'',loading:'lazy'}),
@@ -932,6 +946,11 @@ function viewCal(v){
       h('small',null,(j.end?'作業時間 '+span(dur(j))+' ('+hm(j.start).split(' ')[1]+'〜)':j.pause?'中断中':'作業中 '+hm(j.start).split(' ')[1]+'〜')+' ・ 写真なし'),(j.people||j.who)&&h('small',null,[j.people&&j.people+'人',j.who].filter(Boolean).join(' ・ '))),
       j.end&&h('button',{type:'button',onclick:()=>openEnd(j)},'時間を直す')));
   }
+  /* これからの期日 (済んでいない仕事)。押すと、その日に移る */
+  const up=S.todos.filter(t=>isDay(t.due)&&todoState(t)!=='done').sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.rank||0)-(b.rank||0)).slice(0,8),t0=new Date(today+'T00:00');
+  if(up.length)v.append(h('div',{class:'dulist'},h('h3',null,'期日のある仕事'),up.map(t=>{const dt=new Date(t.due+'T00:00'),left=Math.round((dt-t0)/864e5);
+    return h('button',{type:'button',onclick:()=>{S.cal=t.due.slice(0,7);S.cday=t.due;S.calGo=true;render()}},h('strong',null,(dt.getMonth()+1)+'/'+dt.getDate()+' ('+'日月火水木金土'[dt.getDay()]+') ・ '+todoName(t)),
+      h('small',{class:left<0?'late':null},left<0?'期日を '+(-left)+'日 過ぎています':left===0?'今日が期日です':'あと '+left+'日'))})));
   if(S.calGo){S.calGo=false;requestAnimationFrame(()=>{const mn=$('#main');mn.scrollTop+=det.getBoundingClientRect().top-mn.getBoundingClientRect().top-8})}
 }
 const bookCard=(b,title,sub)=>{const d=b.items.filter(i=>!i.ok).length;
@@ -1805,6 +1824,12 @@ function openTodo(t,keep){
   const paintLv=()=>lvBox.replaceChildren(...[[1,'やさしい'],[2,'ふつう'],[3,'むずかしい']].map(([n,l])=>h('button',{type:'button','aria-pressed':String(d.lv===n),onclick:()=>{d.lv=n;paintLv()}},h('span',{class:'stars',style:'color:inherit;display:block'},STAR(n)),l)));
   if(!carName(d.carId)){const c=carIn(other.value||d.work);d.carId=c?c.id:'';d.auto=!!c}
   other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;d.auto=true;paintCars()}paintWorks();paintRef()});paintCars();paintWorks();paintLv();paintRef();
+  /* 期日: 日付の欄と、よく使う日のボタン。入れた期日は、やりとりの「整備記録」のカレンダーに緑で出る */
+  const dueBox=h('div',{style:'display:grid;gap:6px'}),dayAdd=n=>{const x=new Date();x.setDate(x.getDate()+n);return dkey(x)};
+  const paintDue=()=>{const v=isDay(due.value)?due.value:'',dt=v&&new Date(v+'T00:00');
+    dueBox.replaceChildren(h('div',{class:'wk'},[['今日',0],['1週間後',7],['2週間後',14],['1か月後',30]].map(([t,n])=>h('button',{type:'button','aria-pressed':String(v===dayAdd(n)),onclick:()=>{due.value=dayAdd(n);paintDue()}},t)),h('button',{type:'button','aria-pressed':String(!v),onclick:()=>{due.value='';paintDue()}},'期日なし')),
+      h('div',{class:'time'},v?'期日: '+(dt.getMonth()+1)+'月'+dt.getDate()+'日 ('+'日月火水木金土'[dt.getDay()]+')。やりとりの「整備記録」のカレンダーに緑で出ます。'+(v<dkey(Date.now())?' 今日より前の日です。':''):'期日を入れると、やりとりの「整備記録」のカレンダーに緑で出ます。'))};
+  due.addEventListener('input',paintDue);due.addEventListener('change',paintDue);paintDue();
   /* mk=true: この仕事を保存してから、本棚の「作業の工程を作る」に進む (できた工程の本が、この仕事の参照になる) */
   const save=mk=>guard(async()=>{const work=other.value.trim()||d.work;if(!work){msg.textContent='何の作業かを選ぶか、書いてください。';return}
     if(!carName(d.carId)){const c=carIn(work);if(c)d.carId=c.id}
@@ -1816,9 +1841,10 @@ function openTodo(t,keep){
   let armed=false;const del=t&&h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{if(!armed){armed=true;del.textContent='本当に消す';del.style.color='var(--red)';return}await store.del('todos',t.id);closeSheet()})},'このやることを消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'やることの追加'},h('div',{class:'ttl'},t?'やることを直す':'やることを追加する',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
     h('label',null,'1. 何の作業?'),wf.q,worksBox,wf.tog,wf.more,other,wa.box,h('label',null,'2. どの車? (車種)'),carsBox,carMsg,h('label',null,'3. 難易度 (星3段階)'),lvBox,
-    h('label',null,'4. 参照する本棚の作業手順 (空でも可)'),refCur,refQ,refList,
+    h('label',null,'4. 期日 (いつまでに。空でも可)',due),dueBox,
+    h('label',null,'5. 参照する本棚の作業手順 (空でも可)'),refCur,refQ,refList,
     h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>save(true)},'＋ 新しい作業の工程を作る')),h('div',{class:'time'},'「新しい作業の工程を作る」を押すと、この仕事を保存して、本棚の工程を作る画面に進みます。できた工程が、この仕事の参照になります。'),
-    h('label',null,'いつまでに (空でも可)',due),h('label',null,'ひとこと (空でも可)',memo),h('label',null,'依頼する人 (空でも可)',by),
+    h('label',null,'ひとこと (空でも可)',memo),h('label',null,'依頼する人 (空でも可)',by),
     h('div',{class:'time'},t?'優先順位は、順位表の ↑ ↓ で入れ替えます。':'追加すると、順位表のいちばん下に入ります。優先順位は ↑ ↓ で入れ替えます。'),msg,
     h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:()=>save()},t?'保存する':'順位表に追加する')),
     t&&h('button',{type:'button',onclick:()=>guard(async()=>{await store.patch('todos',t.id,{done:Date.now()});closeSheet()})},'済みにする'),del));
