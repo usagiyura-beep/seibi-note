@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="68907c8883"</script>
+<script>window.SEIBI_B="0ae2e6b83c"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -21,7 +21,7 @@
    PICTURE: 撮った写真そのもの。チャットの写真と本棚の背表紙が絵になる。
    COLOUR/TYPE: 白地に黒鉛の文字、ジャッキスタンドの赤。青はAIが書いたものだけに使う。Zen Kaku Gothic New。
    LAYOUT: 上に切り替え、中央に流れ、下に大きな撮影ボタン。スマホ1列が基本。 */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--soft:light-dark(#f1f2f3,#1e2126);--line:light-dark(#d9dce0,#343a41);--ink:light-dark(#15181c,#eef0f2);--mute:light-dark(#5d6670,#9aa3ad);--red:light-dark(#d3241b,#ff5a4f);--onred:#fff;--ai:light-dark(#0b50d8,#8db6ff);--pin:#0a5cff;--ok:light-dark(#1d6b3a,#6fd193);--pub:light-dark(#6d28d9,#c9b0ff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--soft:light-dark(#f1f2f3,#1e2126);--line:light-dark(#d9dce0,#343a41);--ink:light-dark(#15181c,#eef0f2);--mute:light-dark(#5d6670,#9aa3ad);--red:light-dark(#d3241b,#ff5a4f);--onred:#fff;--ai:light-dark(#0b50d8,#8db6ff);--pin:#0a5cff;--ok:light-dark(#1d6b3a,#6fd193);--pub:light-dark(#6d28d9,#c9b0ff);--plan:light-dark(#0b50d8,#8db6ff);--due:#17c964}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -182,7 +182,7 @@ footer input[type=text],footer .send{min-height:56px}
 .held img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--soft)}.held button{min-height:48px;font-size:15px;padding:4px}
 .big.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}.big.dark small{color:var(--bg);font-size:15px}
 .duc{display:inline-block;font-size:12px;font-weight:900;border-radius:5px;padding:0 6px;margin-right:6px;line-height:1.5;background:#17c964;color:#03230f}
-/* カレンダー (Outlook のスマホ版にならった作り)。色は黒が基本で、期日の緑と今日の赤だけ。予定 = 白い丸、記録 = 黒い丸、期日 = 緑の四角 (形でも見分ける) */
+/* カレンダー (Outlook のスマホ版にならった作り)。色は、予定 = 青い枠、期日 = 緑の枠、記録 = 黒 (黒い丸・黒い箱)、今日 = 赤い斜線。枠は ::after、今日の斜線は ::before */
 .calh2{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;gap:6px;align-items:center;margin-bottom:8px}.calh2 button{min-height:52px;padding:2px 6px;font-size:15px;font-weight:700}
 .calh2 .mo{display:flex;align-items:center;gap:6px;justify-content:flex-start;text-align:left;font-size:clamp(17px,5.2vw,21px);font-weight:900;padding:2px 10px;white-space:nowrap;border:2px solid var(--ink)}.calh2 .mo i{font-style:normal;font-size:13px}
 .calh2 .td{display:inline-flex;align-items:center;gap:5px;padding:2px 10px}.calh2 .td i{flex:none;width:13px;height:13px;border-radius:4px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}.calh2 .ar{font-size:22px;padding:0}
@@ -192,7 +192,8 @@ footer input[type=text],footer .send{min-height:56px}
 .cd2[aria-pressed=true] b{background:var(--ink);color:var(--bg);font-weight:900}.cd2.today{font-weight:900}
 .cd2.today::before{content:'';position:absolute;inset:0 2px;border-radius:10px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 5px,var(--red) 5px 6.5px);opacity:.55;pointer-events:none}
 .cd2 .mks{position:relative;z-index:1;display:flex;gap:3px;height:9px;align-items:center}.cmk{display:inline-block;flex:none;width:9px;height:9px;box-sizing:border-box;border-radius:50%;text-decoration:none}
-.cmk.p{border:2px solid var(--ink);background:var(--bg)}.cmk.r{background:var(--ink)}.cmk.d{border-radius:2px;background:#17c964}.cd2 .cmk{box-shadow:0 0 0 1.5px var(--bg)}
+.cmk.p{border:2px solid var(--plan);background:var(--bg);border-radius:3px;width:12px;height:12px}.cmk.r{background:var(--ink)}.cmk.d{border:2px solid var(--due);background:var(--bg);border-radius:3px;width:12px;height:12px}.cd2 .cmk{box-shadow:0 0 0 1.5px var(--bg)}
+.cd2.pl::after,.cd2.du::after{content:'';position:absolute;inset:1px 4px;border-radius:9px;border:2px solid var(--plan);pointer-events:none}.cd2.du::after{border-color:var(--due)}.cd2.pl.du::after{inset:3px 6px;border-color:var(--plan);box-shadow:0 0 0 2px var(--due)}.cd2.out::after{opacity:.5}.cd2.today.pl::after,.cd2.today.du::after{inset:4px 7px;border-radius:7px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .cd2 .bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);pointer-events:none}.cd2 .bar.l1{bottom:-4px}.cd2 .bar.s{left:50%}.cd2 .bar.e{right:50%}
 .callg2{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.callg2 span{display:inline-flex;align-items:center;gap:5px}.callg2 i.r{width:13px;height:13px;border-radius:4px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}
 .addp{width:100%;min-height:60px;margin:10px 0 0;font-size:17px;font-weight:800;border:2px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg)}
@@ -201,18 +202,21 @@ footer input[type=text],footer .send{min-height:56px}
 .agr .tm{display:block;font-size:14px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}.agr .tm small{display:block;font-size:11px;font-weight:700;color:var(--mute)}
 .agr .bd{display:block;min-width:0}.agr .bd strong{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}.agr .bd small{display:block;font-size:13px;color:var(--mute);line-height:1.4;overflow-wrap:anywhere}.agr .bd small.draft{color:var(--red)}
 .agr img{width:52px;height:52px;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}.agr>button{min-height:44px;font-size:13px;padding:2px 10px}.agr.dn .bd strong{font-weight:500;color:var(--mute)}
-.agt{display:inline-block;font-size:11px;font-weight:900;line-height:1.6;padding:0 6px;border-radius:5px;background:#17c964;color:#03230f}.agn{padding:14px 2px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.agt{display:inline-block;font-size:11px;font-weight:900;line-height:1.5;padding:0 5px;border-radius:5px;border:1.5px solid var(--due)}.agr.due{grid-template-columns:48px minmax(0,1fr) auto;border:2px solid var(--due);border-radius:10px;padding:8px 10px 8px 2px;margin-top:8px}.agn{padding:14px 2px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
 .calhd{position:sticky;top:0;z-index:2;background:var(--bg);margin:-12px calc(-1*max(4vw,12px)) 0;padding:12px max(4vw,12px) 6px;border-bottom:1px solid var(--line)}.calhd.wide{position:static}.calhd .calh2{margin-bottom:6px}
 .tl{position:relative;margin-top:16px}.tlh{position:absolute;left:0;right:0;display:block;min-height:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:0}
 .tlh span{position:absolute;left:0;top:-10px;width:46px;padding-right:6px;background:var(--bg);font-size:12px;font-weight:700;color:var(--mute);text-align:right;line-height:18px;font-variant-numeric:tabular-nums}
 .ev{position:absolute;display:block;min-height:0;overflow:hidden;text-align:left;border:2px solid var(--ink);border-radius:8px;padding:2px 8px;font-size:13px;line-height:1.3;font-weight:500;z-index:1}
 .ev b{display:block;font-size:15px;font-weight:800;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev.p{background:var(--bg);color:var(--ink)}.ev.r{background:var(--ink);color:var(--bg)}.ev.dn{border-style:dashed}
+.ev.p{background:var(--bg);color:var(--ink);border-color:var(--plan)}.ev.r{background:var(--ink);color:var(--bg)}.ev.dn{border-style:dashed}
 .tln{position:absolute;left:46px;right:0;height:0;border-top:2px solid var(--red);pointer-events:none;z-index:2}.tln::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 /* 順位表の題は、スクロールしなくても画面の下に見える (下にくっつく)。押すと順位表へ移る */
 .tsec{position:sticky;bottom:0;z-index:3;margin:22px calc(-1*max(4vw,12px)) 0;padding:0;background:var(--bg);border-top:2px solid var(--ink)}.tsec.down{box-shadow:0 -8px 16px -8px #0005}
 .tsec button{width:100%;min-height:54px;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px max(4vw,12px);font-size:19px;font-weight:900;color:var(--ink);text-align:left}
 .tsec button span{font-size:19px;font-weight:900;color:var(--ink);margin:0}.tsec button small{font-size:13px;font-weight:700;color:var(--mute);margin-left:8px}.tsec button i{font-style:normal;font-size:13px;font-weight:700;white-space:nowrap}.tsec.up button i::after{content:'▲ カレンダーへ'}.tsec.down button i::after{content:'▼ 下にあります'}
+.dtrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.dtrow>div{min-width:0;overflow:hidden;border-radius:12px}.dtrow input{display:block;width:100%;max-width:100%;min-width:0;margin:0;text-align:left}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;max-width:100%}input::-webkit-date-and-time-value{text-align:left;margin:0}
+.tdpick{display:grid;gap:6px}.tdpick:empty{display:none}.tdpick>button:not(.ghost){display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;text-align:left;min-height:56px;padding:6px 12px;font-weight:500}.tdpick strong{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}.tdpick small{display:block;font-size:12px;color:var(--mute)}.tdpick>button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tdpick>button[aria-pressed=true] small{color:var(--bg)}.tdpick>button[aria-pressed=true] .rk{background:var(--bg);color:var(--ink)}
 .pv{display:grid;gap:4px;border:2px solid var(--ink);border-radius:14px;padding:12px}.pv b{font-size:21px;line-height:1.3}.pv span{font-size:15px}
 .askc{text-align:center}.askc .q{font-size:26px;font-weight:900;line-height:1.3}.askc .big{width:100%;min-height:20dvh;font-size:30px}.askc .big small{font-size:15px}.askc .big.pri small,.askc .big.dark small{color:inherit}.askc label{text-align:left}
 .big small.draft{color:var(--red);font-weight:700}.pzlist{display:grid;gap:8px}.pzlist button{text-align:left;display:grid;gap:2px;min-height:84px;padding:10px 12px;border:2px dashed var(--ink);border-radius:14px}.pzlist strong{font-size:19px;line-height:1.3}.pzlist small{font-size:13px;color:var(--mute);font-weight:500}.pzlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-style:solid}.pzlist button[aria-pressed=true] small{color:var(--bg)}.handbox{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:14px;display:grid;gap:6px;margin:8px 0}.handbox b{font-size:17px}
@@ -1308,7 +1312,7 @@ const sending=t=>h('div',{class:'msg'},h('div',{class:'mine'},h('div',{class:'ph
   h('div',{class:'bot'},h('div',null,!t.fail&&h('span',{class:'spin'}),t.stage),t.fail&&h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>sendPhoto(t.file,t)},'もう一度送る'),h('button',{type:'button',onclick:()=>drop(t)},'やめる'))));
 /* カレンダー (上の欄の4つ目。ライカさんの呼び名は「カレンダー」)。Outlook のスマホ版にならった作り (ライカさん 2026-12-08 7:01「カレンダーのシステムをOutlookのスマホアプリを参考に作り直して」):
    上に月の名前と1週間ぶんの日付 (月の名前を押すと1か月に広がる)、下に、選んだ日の、時間で区切った1日の表を出す。
-   色は黒が基本で、期日の緑と今日の赤だけ (7:02「Outlookのは少しカラフルすぎてわかりにくい」「色はなるべく少ないと嬉しい」)。予定 = 白い丸、記録 = 黒い丸、期日 = 緑の四角と、形でも見分ける。
+   色は少なく (7:02「Outlookのは少しカラフルすぎてわかりにくい」「色はなるべく少ないと嬉しい」): 予定 = 青い枠、期日 = 緑の枠、記録 = 黒、今日 = 赤い斜線 (7:40 の指定)。
    ネットで調べた手順書は日付がないので出さない */
 const WJ='日月火水木金土',dayPlus=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return dkey(x)};
 const planAt=p=>Number(p.at)||new Date((p.day||'')+'T'+(p.time||'00:00')).getTime()||0;
@@ -1334,10 +1338,10 @@ function viewCal(v){
   const move=k=>()=>{if(wide){const d=new Date(y,m-1+k,1),m2=d.getFullYear()+'-'+pad(d.getMonth()+1);pick(today.startsWith(m2)?today:m2+'-01')}else pick(dayPlus(sel,7*k))};
   const cells=[];
   for(let i=0;i<count;i++){const k=dayPlus(first,i),e=days.get(k),dn=Number(k.slice(8)),np=e?e.plans.length:0,nw=e?e.books.length+e.jobs.length:0,nd=e?e.dues.length:0,ms=dn===1&&i>0&&!wide;
-    cells.push(h('button',{type:'button',class:'cd2'+(k===today?' today':'')+(wide&&!k.startsWith(mo)?' out':''),'aria-pressed':String(k===sel),
+    cells.push(h('button',{type:'button',class:'cd2'+(k===today?' today':'')+(np?' pl':'')+(nd?' du':'')+(wide&&!k.startsWith(mo)?' out':''),'aria-pressed':String(k===sel),
       'aria-label':Number(k.slice(5,7))+'月'+dn+'日 ('+WJ[i%7]+')'+(k===today?' 今日':'')+(np?' 予定'+np+'件':'')+(nw?' 記録'+nw+'件':e&&e.bars.length?' 中断した作業の途中':'')+(nd?' 期日の仕事'+nd+'件':''),onclick:()=>pick(k)},
       h('b',{class:ms?'ms':null},ms?Number(k.slice(5,7))+'/1':String(dn)),
-      h('span',{class:'mks','aria-hidden':'true'},np>0&&h('u',{class:'cmk p'}),nw>0&&h('u',{class:'cmk r'}),nd>0&&h('u',{class:'cmk d'})),
+      h('span',{class:'mks','aria-hidden':'true'},nw>0&&h('u',{class:'cmk r'})),
       e&&e.bars.filter(x=>x.ln<2).map(x=>h('u',{class:'bar'+(x.s?' s':'')+(x.e?' e':'')+(x.ln?' l1':'')}))))}
   /* 月と日付の段は、1日の表をスクロールしても上に残る (たたんでいるときだけ) */
   const hd=h('div',{class:'calhd'+(wide?' wide':'')},h('div',{class:'calh2'},
@@ -1346,11 +1350,11 @@ function viewCal(v){
       h('button',{type:'button',class:'ar','aria-label':wide?'前の月':'前の週',onclick:move(-1)},'←'),h('button',{type:'button',class:'ar','aria-label':wide?'次の月':'次の週',onclick:move(1)},'→')),
     h('div',{class:'cal2'},[...WJ].map(w=>h('i',null,w)),cells));
   const e=days.get(sel),left=Math.round((sd-new Date(today+'T00:00'))/864e5);
-  v.append(hd,h('div',{class:'callg2'},h('span',null,h('u',{class:'cmk p'}),'予定'),h('span',null,h('u',{class:'cmk r'}),'記録 (作業した日)'),h('span',null,h('u',{class:'cmk d'}),'仕事の期日'),h('span',null,h('i',{class:'r'}),'今日')),
+  v.append(hd,h('div',{class:'callg2'},h('span',null,h('u',{class:'cmk p'}),'予定 (青い枠)'),h('span',null,h('u',{class:'cmk d'}),'仕事の期日 (緑の枠)'),h('span',null,h('u',{class:'cmk r'}),'記録'),h('span',null,h('i',{class:'r'}),'今日')),
     h('button',{type:'button',class:'addp',onclick:()=>openPlan(null,sel)},'＋ '+dayJa(sel)+' に作業の予定を入れる'),
     h('h3',{class:'agd'},m+'月'+sd.getDate()+'日 ('+WJ[sd.getDay()]+')',left===0?h('small',{class:'now'},'今日'):left===1?h('small',null,'明日'):left===-1?h('small',null,'きのう'):null));
   /* 下は、選んだ日の1日の表 (Outlook の「日」の表示と同じ形。ライカさん 2026-12-08 7:18「日付を選んだら時間で区切る1日表が出る感じでOutlookと同じく」)。
-     上に、時刻のないもの (仕事の期日、時刻の分からない記録、中断した作業の途中)。その下に、1時間ごとの線と、その時刻のところに置いた予定 (白い箱) と記録 (黒い箱)。
+     上に、時刻のないもの (仕事の期日、時刻の分からない記録、中断した作業の途中)。その下に、1時間ごとの線と、その時刻のところに置いた予定 (青い枠の箱) と記録 (黒い箱)。期日は緑の枠の行 (7:40「予定のところを青色で枠つける感じに青枠で。期日も緑枠で」)。
      何もない時刻を押すと、その時刻で予定を入れる画面が開く。今日は、いまの時刻に赤い線 */
   const ag=h('div',{class:'ag'});v.append(ag);
   const row=(cls,tm,mk,body,right,on)=>h(on?'button':'div',{type:on?'button':null,class:'agr'+(cls?' '+cls:''),onclick:on||null},h('span',{class:'tm'},tm),mk,h('span',{class:'bd'},body),right||null);
@@ -1358,7 +1362,7 @@ function viewCal(v){
   const day0=sd.getTime(),minOf=t=>Math.max(0,Math.min(1440,(t-day0)/6e4)),evs=[];
   if(e){
     for(const t of e.dues){const st=todoState(t);
-      ag.append(row(st==='done'?'dn':'',h('span',{class:'agt'},'期日'),h('u',{class:'cmk d'}),[h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+[t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by].filter(Boolean).join('')),
+      ag.append(row('due'+(st==='done'?' dn':''),h('span',{class:'agt'},'期日'),null,[h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+[t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by].filter(Boolean).join('')),
         h('small',null,st==='done'?'済んだ仕事です。':st==='doing'?'いま作業中です。':st==='paused'?'中断中です。押すと引き継げます。':'まだ始めていません。押すと、この仕事を始める画面が開きます。')],null,st==='done'?null:()=>openStart(t.id)))}
     for(const p of e.plans){const a=minOf(planAt(p));evs.push({a,z:a+60,p})}
     for(const b of e.books){const j=jobOf(b.key),dr=b.items.filter(i=>!i.ok).length,pic=b.items.find(hasPic);
@@ -1395,25 +1399,34 @@ function viewCal(v){
    アプリ版では、その時刻と1時間前に、入れた本人の端末へ通知が届く (サーバーが plans を見て送る)。デモ版 (claude.ai) では通知は届かない */
 function openPlan(p,day,keep,time){
   const own=!p||mine(p),today=dkey(Date.now()),ttl=t=>h('div',{class:'ttl'},t,h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる'));
-  const begin=q=>{S.job={carId:carOk(q.carId)?q.carId:'',work:q.work||'',who:S.job.who||'',todo:''};saveJob();closeSheet();openStart()};
+  /* 予定から作業を始める。順位表の仕事から入れた予定で、その仕事がまだ済んでいなければ、その仕事を選んだ状態で開く */
+  const begin=q=>{const t=q.todo&&todosOpen().find(x=>x.id===q.todo);S.job={carId:carOk(q.carId)?q.carId:'',work:q.work||'',who:S.job.who||'',todo:''};saveJob();closeSheet();openStart(t?t.id:undefined)};
   if(p&&!own){
     sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業の予定'},ttl('作業の予定'),
       h('div',{class:'pv'},h('b',null,planName(p)),h('span',null,dayJa(p.day)+' の '+(p.time||'')+' から'),h('span',null,'入れた人: '+(p.who||'名前なし')),p.note&&h('span',null,'メモ: '+p.note)),
       h('div',{class:'time'},'ほかの人が入れた予定です。直す・消すのは、入れた本人だけができます。'),
       h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>begin(p)},'この作業を始める (いっしょに作業する)'))));
     sheet.classList.add('on');return}
-  const d=keep?keep.d:{carId:carOk(p?.carId)?p.carId:'',work:p?.work||''},nx=new Date(Date.now()+36e5);
+  const d=keep?keep.d:{carId:carOk(p?.carId)?p.carId:'',work:p?.work||'',todo:p?.todo||''},nx=new Date(Date.now()+36e5);
   const dayI=h('input',{type:'date','aria-label':'日付',value:keep?keep.day:p?.day||(isDay(day)?day:today)}),timeI=h('input',{type:'time',step:300,'aria-label':'時刻',value:keep?keep.time:p?.time||time||(dayI.value===today&&nx.getHours()>0?pad(nx.getHours())+':00':'18:00')});
   const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),timeBox=h('div',{class:'wk'}),when=h('div',{class:'time'}),msg=h('div',{class:'draft',role:'alert'});
   const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: クラッチ交換)',maxlength:30,value:keep?keep.other:hasWork(d.work)?'':d.work});
   const memo=h('input',{type:'text',placeholder:'例: 部品は部室の棚。手伝える人は声をかけて',maxlength:60,value:keep?keep.memo:p?.note||''});
   const back=()=>openPlan(p,day,{d,other:other.value,memo:memo.value,day:dayI.value,time:timeI.value});
+  /* 順位表のやること (済んでいないもの) を、順位の順に出す。押すと、作業と車が入る。もう一度押すと外れる。4件より多いときは「すべて見る」 */
+  const tdBox=h('div',{class:'tdpick'});let tdAll=false;
+  const tdOf=()=>{const t=d.todo&&S.todos.find(x=>x.id===d.todo),w=other.value.trim()||d.work;return t&&fold(workFor(t.work,t.carId))===fold(workFor(w,d.carId))&&(!carOk(t.carId)||!d.carId||t.carId===d.carId)?t:null};
+  const paintTd=()=>{const ts=todosOpen(),cur=tdOf(),show=tdAll?ts:ts.slice(0,4);if(cur&&!show.includes(cur))show.push(cur);
+    tdBox.replaceChildren(...K(ts.length>0&&[h('div',{class:'time'},'順位表のやることから選ぶ (押すと、作業と車が入ります)'),
+      show.map(t=>h('button',{type:'button','aria-pressed':String(cur===t),onclick:()=>{if(cur===t){d.todo='';d.work='';other.value=''}else{d.todo=t.id;const c=carOk(t.carId)?t.carId:carIn(t.work)?.id||'',w=workFor(t.work,c);d.carId=c||d.carId;d.work=w;other.value=hasWork(w)?'':w}msg.textContent='';wf.clear();paintCars();paintWorks();wa.paint()}},
+        h('i',{class:'rk'},String(ts.indexOf(t)+1)),h('span',null,h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+(isDay(t.due)?' ・ 期日 '+dayJa(t.due):'')+(t.note?' ・ '+t.note:''))))),
+      ts.length>4&&h('button',{type:'button',class:'ghost',style:'font-size:14px;min-height:40px;padding:2px 12px;justify-self:center','aria-expanded':String(tdAll),onclick:()=>{tdAll=!tdAll;paintTd()}},tdAll?'たたむ':'すべて見る (あと'+(ts.length-4)+'件)')]))};
   const paintWorks=()=>{worksBox.replaceChildren(...K(wf.list(other.value.trim()?'':d.work).map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';wf.clear();paintWorks();wa.paint()}},w)),
-    wf.full()&&h('button',{type:'button',class:'dash',onclick:()=>openWorks(back)},'＋ 作業のボタンを足す・外す')));wf.paint()};
+    wf.full()&&h('button',{type:'button',class:'dash',onclick:()=>openWorks(back)},'＋ 作業のボタンを足す・外す')));wf.paint();paintTd()};
   const wa=workAdder(other,n=>{d.work=n;other.value='';msg.textContent='';wf.clear();paintWorks()});
   const wf=workFinder(w=>{d.work=w;other.value=hasWork(w)?'':w;msg.textContent='';const c=carIn(w);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks();wa.paint()},()=>paintWorks());
-  const paintCars=()=>carsBox.replaceChildren(...K(realCars().map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;paintCars()}},c.name,c.model&&h('small',null,c.model))),
-    h('button',{type:'button',class:'dash',onclick:()=>openCars(back)},S.cars.length?'＋ 車を登録・編集':'＋ 車を登録する (車種・型式)')));
+  const paintCars=()=>{carsBox.replaceChildren(...K(realCars().map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;paintCars()}},c.name,c.model&&h('small',null,c.model))),
+    h('button',{type:'button',class:'dash',onclick:()=>openCars(back)},S.cars.length?'＋ 車を登録・編集':'＋ 車を登録する (車種・型式)')));paintTd()};
   other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks()});
   const okTime=()=>isDay(dayI.value)&&/^\d\d:\d\d$/.test(timeI.value);
   const paintTime=()=>{const tv=timeI.value;
@@ -1425,18 +1438,18 @@ function openPlan(p,day,keep,time){
     if(!okTime()){msg.textContent='日付と時刻を入れてください。';return}
     if(!work){msg.textContent='何の整備かを選ぶか、書いてください。';return}
     if(!carOk(d.carId)){const c=carIn(work);if(c)d.carId=c.id}
-    const cid=carOk(d.carId)?d.carId:'',q={day:dayI.value,time:timeI.value,at:new Date(dayI.value+'T'+timeI.value).getTime(),carId:cid,work:workFor(work,cid).slice(0,30),note:memo.value.trim()};
+    const cid=carOk(d.carId)?d.carId:'',q={day:dayI.value,time:timeI.value,at:new Date(dayI.value+'T'+timeI.value).getTime(),carId:cid,work:workFor(work,cid).slice(0,30),note:memo.value.trim(),todo:tdOf()?.id||''};
     if(p)await store.patch('plans',p.id,q);else await store.put('plans',newId(),{...q,by:uid||'',who:S.me||APP?.name||'',made:Date.now()});
     S.cday=q.day;S.cal=q.day.slice(0,7);S.calGo=true;closeSheet();render();tell(p?'予定を直しました。':'予定を入れました。カレンダーの '+dayJa(q.day)+' に出ています。')});
   let armed=false;const del=p&&h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{if(!armed){armed=true;del.textContent='本当に消す';del.style.color='var(--red)';return}await store.del('plans',p.id);closeSheet();render()})},'この予定を消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業の予定'},ttl(p?'作業の予定を直す':'作業の予定を入れる'),
-    h('label',null,'1. いつ? (日付と、始める時刻)'),h('div',{style:'display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px'},dayI,timeI),timeBox,when,
-    h('label',null,'2. 何の整備?'),wf.q,worksBox,wf.tog,wf.more,other,wa.box,
+    h('label',null,'1. いつ? (日付と、始める時刻)'),h('div',{class:'dtrow'},h('div',null,dayI),h('div',null,timeI)),timeBox,when,
+    h('label',null,'2. 何の整備?'),tdBox,wf.q,worksBox,wf.tog,wf.more,other,wa.box,
     h('label',null,'3. どの車? (空でも可)'),carsBox,
     h('label',null,'メモ (空でも可)',memo),
     h('div',{class:'time'},'入れた予定は、全員のカレンダーに、あなたの名前'+(S.me?' (「'+S.me+'」)':'')+'といっしょに出ます。'+(APP?.panel?'この時刻と、その1時間前に、あなたの端末へ通知が届きます。通知を受け取る設定と、通知ごとのオン・オフは、本棚の「その他」の中の「このアプリ」にあります。':'このデモ版では通知は届きません。アプリ版では、この時刻と1時間前に、入れた本人へ通知が届きます。')),msg,
     h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:save},p?'保存する':'予定を入れる')),
-    p&&h('button',{type:'button',onclick:()=>begin({carId:d.carId,work:other.value.trim()||d.work})},'この作業を始める'),del));
+    p&&h('button',{type:'button',onclick:()=>begin({carId:d.carId,work:other.value.trim()||d.work,todo:tdOf()?.id||''})},'この作業を始める'),del));
   sheet.classList.add('on');
 }
 const bookCard=(b,title,sub)=>{const d=b.items.filter(i=>!i.ok).length;
