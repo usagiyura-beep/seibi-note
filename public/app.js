@@ -498,6 +498,8 @@ function nudge() {
 window.SEIBI_APP = {
   get name() { return acct?.name || ""; },
   panel,
+  /* スマホのカレンダーに出す予定の一覧のアドレス (人ごと。名前のかわりに、推測できない文字列が入る) */
+  async calLink() { const r = await post("cal/link", { uid: acct?.id || "" }), j = await r.json().catch(() => ({})); if (!j.token) throw new Error("link"); return location.origin + "/api/cal/" + j.token + ".ics"; },
   shoot,
   /* 画面が「この端末の人が入っている作業」と予定時間を知らせてくる。通知の送り先を決めるのに使う */
   job(id, plan) {

@@ -12,7 +12,7 @@ import REF from "../seed/ref.json";
 import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-08.11";
+const VERSION = "2026-12-08.12";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -42,6 +42,9 @@ export default {
       }
       if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
       if (p === "/api/hello") return json({ pass: !!env.APP_PASS, ai: !!env.GEMINI_API_KEY, v: VERSION, b: BUILD.b });
+      /* スマホのカレンダーに出す予定の一覧。カレンダーのアプリは合言葉を送れないので、人ごとの推測できないアドレスで守る */
+      const cal = /^\/api\/cal\/([A-Za-z0-9_-]{20,40})\.ics$/.exec(p);
+      if (cal && (req.method === "GET" || req.method === "HEAD")) return room(env, "main").fetch(new Request(url.origin + "/cal/feed?t=" + cal[1]));
       if (!(await allowed(req, env, url))) return json({ error: "pass" }, 401);
       if (p === "/api/photo" && req.method === "POST") {
         const d = new Date(), ym = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0");
@@ -57,7 +60,7 @@ export default {
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
       if (p === "/api/seed/ref" && req.method === "GET") return seedRef(env, url);
       if (p === "/api/seed/cars" && req.method === "GET") return seedCars(env, url);
-      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/prefs", "/api/push/test"].includes(p)) return room(env, "main").fetch(req);
+      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/prefs", "/api/push/test", "/api/cal/link"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
       return json({ error: "server", detail: String(e?.message || e).slice(0, 200) }, 500);
@@ -198,6 +201,15 @@ export class Room extends DurableObject {
     }
     if (p === "/api/sync") return json(this.sync(Number(url.searchParams.get("since")) || 0, url.searchParams.get("epoch") || ""));
     if (p === "/api/export") return json(this.sync(0, ""));
+    if (p === "/api/cal/link" && req.method === "POST") {
+      const b = await req.json().catch(() => ({})), uid = String(b?.uid || "").slice(0, 80);
+      return uid ? json({ token: this.calToken(uid) }) : json({ error: "uid" }, 400);
+    }
+    if (p === "/cal/feed") {
+      const uid = this.kv("ct:" + (url.searchParams.get("t") || ""));
+      if (!uid) return new Response("not found", { status: 404 });
+      return new Response(this.ics(uid, url.origin), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "no-store", "content-disposition": 'inline; filename="seibi-note.ics"', "x-content-type-options": "nosniff" } });
+    }
     if (p === "/api/write" && req.method === "POST") {
       const b = await req.json(), r = this.write(b), started = this.started; this.started = [];
       if ((b?.ops || []).some(o => /^(jobs|plans)\//.test(String(o?.path || "")))) await this.plan();
@@ -311,6 +323,38 @@ export class Room extends DurableObject {
   }
   /* 予定 (plans/<id>: by = 入れた人、at = 予定の時刻、time、work、carId) の通知。1時間前 (pre) と時刻 (at) に、入れた本人の端末へ送る。
      送ったかどうかは kv の ps:<id> に、そのときの at といっしょに覚える (時刻を直したら、もう一度送る) */
+  /* スマホのカレンダー (iPhone のカレンダー、Outlook、Google カレンダー) に出す予定の一覧 (iCalendar)。ライカさん 2026-12-08 7:53。
+     入れるもの: 順位表の済んでいない仕事の期日 (終日の予定) と、その人が入れた作業の予定 (1時間の予定。60日より前のものは入れない)。
+     アドレスは /api/cal/<人ごとのランダムな文字列>.ics。kv の cu:<人の id> と ct:<文字列> で対応を覚える (名前はアドレスに入れない) */
+  calToken(uid) {
+    let t = this.kv("cu:" + uid);
+    if (!t) { t = b64url(crypto.getRandomValues(new Uint8Array(18))); this.kv("cu:" + uid, t); this.kv("ct:" + t, uid); }
+    return t;
+  }
+  ics(uid, origin) {
+    const esc = s => String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+    const enc = new TextEncoder();
+    const fold = l => { let out = "", n = 0; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > 73) { out += "\r\n "; n = 1; } out += ch; n += b; } return out; };
+    const z = ms => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const rows = like => this.sql.exec("SELECT path, data FROM docs WHERE path LIKE ? AND data IS NOT NULL", like).toArray()
+      .map(r => { try { return { id: r.path.slice(r.path.indexOf("/") + 1), ...JSON.parse(r.data) }; } catch { return null; } }).filter(Boolean);
+    const cars = new Map(rows("cars/%").map(c => [c.id, String(c.name || "")]));
+    const nm = x => [cars.get(x.carId), x.work].filter(Boolean).join(" ・ ") || "作業";
+    const now = Date.now(), stamp = z(now), L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//seibi-note//calendar//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:整備ノート", "X-WR-TIMEZONE:Asia/Tokyo", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+    const ev = (id, lines) => L.push("BEGIN:VEVENT", "UID:" + id + "@seibi-note", "DTSTAMP:" + stamp, ...lines, ...(origin ? ["URL:" + origin + "/#cal"] : []), "END:VEVENT");
+    for (const t of rows("todos/%")) {
+      if (t.done || !/^\d{4}-\d\d-\d\d$/.test(t.due || "")) continue;
+      const d = new Date(t.due + "T00:00:00Z"); if (isNaN(d)) continue;
+      const day = x => x.toISOString().slice(0, 10).replace(/-/g, "");
+      ev("todo-" + t.id, ["DTSTART;VALUE=DATE:" + day(d), "DTEND;VALUE=DATE:" + day(new Date(d.getTime() + 864e5)), "SUMMARY:" + esc("期日: " + nm(t)), "DESCRIPTION:" + esc((t.note ? t.note + "\n" : "") + "整備ノートの順位表の仕事の期日です。"), "TRANSP:TRANSPARENT"]);
+    }
+    for (const p of rows("plans/%")) {
+      const at = Number(p.at) || 0; if (String(p.by || "") !== uid || !at || at < now - 60 * 864e5) continue;
+      ev("plan-" + p.id, ["DTSTART:" + z(at), "DTEND:" + z(at + 36e5), "SUMMARY:" + esc("作業の予定: " + nm(p)), "DESCRIPTION:" + esc((p.note ? p.note + "\n" : "") + "整備ノートに入れた作業の予定です。")]);
+    }
+    L.push("END:VCALENDAR");
+    return L.map(fold).join("\r\n") + "\r\n";
+  }
   docOf(path) { const r = this.sql.exec("SELECT data FROM docs WHERE path = ?", path).toArray()[0]; try { return r?.data ? JSON.parse(r.data) : null; } catch { return null; } }
   plans() {
     return this.sql.exec("SELECT path, data FROM docs WHERE path LIKE 'plans/%' AND data IS NOT NULL").toArray()

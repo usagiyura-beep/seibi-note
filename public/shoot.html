@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="23ba879d8c"</script>
+<script>window.SEIBI_B="b5520bcf84"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -1297,7 +1297,8 @@ function finalBox(b){
 }
 function viewChat(){
   const v=$('#view');v.replaceChildren();
-  v.append(h('div',{class:'chips'},[['all','すべて'],['cal','カレンダー'],['other','その他']].map(([k,t])=>h('button',{type:'button','aria-pressed':String(S.filter===k),onclick:()=>{if(k==='cal'){S.filter='all';location.hash='#cal';return}S.filter=k;render(true)}},t))));
+  /* 上の「すべて・カレンダー・その他」の並びは外した (ライカさん 2026-12-08 8:03「いらない」)。本棚の「自分のその他を見る」から来たときだけ、絞りこみ中の知らせと「すべてに戻す」を出す */
+  if(S.filter==='other')v.append(h('div',{class:'chips',style:'align-items:center'},h('span',{class:'time',style:'font-weight:700'},'「その他」だけを出しています'),h('button',{type:'button',onclick:()=>{S.filter='all';render(true)}},'すべてに戻す')));
   if(S.filter==='seibi')return viewCal(v);
   const own=it=>!it.ref&&!it.man&&!it.opn&&mine(it),list=S.items.filter(it=>own(it)&&(S.filter==='all'||it.cat===S.filter));
   /* 作業の開始・終了は、自分が入っている作業・自分が始めた作業・自分の写真が入っている作業だけ。全部はカレンダーに出る */
@@ -2411,7 +2412,7 @@ function viewTop(){
   if(j)return v.append(h('div',{class:'top work'},cam,tray?h('div',{class:'duo'},h('button',{type:'button',class:'big sh',onclick:toShelf},h('i',null,'本棚・'),h('i',null,'その他')),tray):(shelf.classList.add('sh'),shelf)));
   v.append(h('div',{class:'top'+(tray?' has':'')},cam,tray,
     h('button',{type:'button',class:'big',onclick:()=>openStart()},'作業を始める',na||pz.length?h('small',{class:'draft'},[na&&'進行中の作業が'+na+'件',pz.length&&'途中の作業が'+pz.length+'件'].filter(Boolean).join('、')+'あります。'+(na?'入れます':'引き継げます')):h('small',null,'車と作業を選ぶと、本棚の記録から作業案内が出ます')),shelf,
-    h('div',{class:'pick2'},h('button',{type:'button',onclick:()=>$('#lib').click()},'アルバムの写真から選ぶ'),h('button',{type:'button',onclick:()=>{location.hash='#chat'}},'メモ・頼みごとを書く'))));
+    h('div',{class:'pick2'},h('button',{type:'button',onclick:()=>$('#lib').click()},'アルバムの写真から選ぶ'),h('button',{type:'button',onclick:()=>{S.filter='all';location.hash='#chat'}},'AIチャット'))));
 }
 /* 順位表: カレンダーのすぐ下に出す (上の欄からは外した)。幹部はやることの追加、優先順位の入れ替え (↑↓)、直す。部員は見るだけ。ここの表が「作業を始める」にも出る */
 const todoStick=()=>{const a=$('#todotop'),t=$('#todosec'),mn=$('#main');if(!a||!t)return;const down=a.getBoundingClientRect().bottom>t.getBoundingClientRect().top+1;
