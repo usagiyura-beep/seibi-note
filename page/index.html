@@ -189,6 +189,8 @@ footer input[type=text],footer .send{min-height:56px}
 .cd2.pl::after,.cd2.du::after{content:'';position:absolute;inset:1px 4px;border-radius:9px;border:2px solid var(--plan);pointer-events:none}.cd2.du::after{border-color:var(--due)}.cd2.pl.du::after{inset:3px 6px;border-color:var(--plan);box-shadow:0 0 0 2px var(--due)}.cd2.out::after{opacity:.5}.cd2.today.pl::after,.cd2.today.du::after{inset:4px 7px;border-radius:7px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .cd2 .bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);pointer-events:none}.cd2 .bar.l1{bottom:-4px}.cd2 .bar.s{left:50%}.cd2 .bar.e{right:50%}
 .callg2{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}.callg2 span{display:inline-flex;align-items:center;gap:5px}.callg2 i.r{width:13px;height:13px;border-radius:4px;border:1.5px solid var(--red);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--red) 3px 4.5px)}
+.pcalb{width:100%;min-height:44px;margin:8px 0 0;padding:4px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:14px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:12px}.pcalb i{font-style:normal;font-size:18px}
+a.lnk{display:grid;place-items:center;gap:2px;text-align:center;min-height:68px;padding:8px 16px;border-radius:12px;font-weight:800;font-size:19px;line-height:1.3;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:var(--bg)}a.lnk.pri{background:var(--red);border-color:var(--red);color:var(--onred)}a.lnk small{font-size:12px;font-weight:500}
 .addp{width:100%;min-height:60px;margin:10px 0 0;font-size:17px;font-weight:800;border:2px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg)}
 .ag{display:grid}.agd{display:flex;align-items:baseline;gap:8px;margin:16px 0 0;padding-bottom:4px;border-bottom:2px solid var(--ink);font-size:16px;font-weight:900}.agd small{font-size:12px;font-weight:700;color:var(--mute)}.agd small.now{color:var(--red)}
 .agr{display:grid;grid-template-columns:48px 10px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:62px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;font-weight:500;font-size:16px;color:var(--ink)}
@@ -241,7 +243,8 @@ h3{font-size:16px;font-weight:900;margin:16px 0 4px}
 .book.hasdraft{border-left-color:var(--red)}
 .book img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
 .bolts{display:grid;gap:8px}.bolt{display:grid;gap:2px;text-align:left;justify-items:start;width:100%;min-height:80px;padding:10px 14px}.bolt .bn{font-size:17px;font-weight:800}.bolt .bv{font-size:21px;font-weight:900;line-height:1.3}.bolt.ai .bv{color:var(--ai)}.bolt .time{font-weight:500}
-.wk{display:flex;flex-wrap:wrap;gap:6px}.wk button{min-height:52px;font-size:15px;padding:6px 14px}.wk button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wk{display:flex;flex-wrap:wrap;gap:6px}
+.koma{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.koma button{min-height:60px;display:grid;place-items:center;gap:0;line-height:1.2;font-size:18px;font-weight:800;color:var(--ink);padding:4px}.koma button small{font-size:12px;font-weight:500;color:var(--mute)}.koma button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.koma button[aria-pressed=true] small{color:inherit}.wk button{min-height:52px;font-size:15px;padding:6px 14px}.wk button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kbox{border:2px solid var(--line);border-radius:14px;padding:10px 12px 0;margin-top:12px}.kbox h3{margin:0;font-size:20px}.kbox h3 span{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:2px}.kbox .shelf{border-bottom:0;padding-bottom:12px}
 .big.tempb{border-style:dashed}.big.tempb small b{color:var(--red)}.book.tmp{border-style:dashed;border-left-style:solid;border-left-color:var(--mute)}
 .revbox{border:2px dashed var(--ink);border-radius:14px;padding:12px;display:grid;gap:8px;margin:10px 0}.revbox b{font-size:18px}
@@ -317,7 +320,7 @@ const NUM='①②③④⑤⑥⑦⑧';
 const GL='操作したところ',YL='ボルト・ナット',MM=[8,10,12,13,14,17,19,21,22,24],ACT={off:'外した',on:'取り付けた',lo:'ゆるめた',ti:'締めた',re:'抜いて差し直した',x:'そのほか'};
 /* 黄色の枠の「どうしたか」。そのほか (x) は自分で書いた言葉 (at)。規定トルクを聞くのは、取り付けた・締めた・そのほか のとき */
 const actOf=m=>m.act==='x'?(m.at||'そのほか'):ACT[m.act]||'',needTq=a=>a==='on'||a==='ti'||a==='x';
-const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,picking:'',pickSay:'',held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,cwide:false,plans:[],todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0,works:[],openB:new Set(),opRun:new Set(),opWait:new Set(),opSay:{},opSel:{}};
+const S={items:[],cars:[],jobs:[],local:[],filter:'all',book:null,loaded:false,aiOff:false,job:{carId:'',work:''},working:new Set(),tips:{},sorting:null,picking:'',pickSay:'',held:[],sending:false,cam:'send',sc:null,sw:null,cal:null,cday:null,cwide:true,calDay:false,plans:[],todos:[],exec:true,by:'',revs:[],temp:false,me:'',my:'',room:'me',seen:0,works:[],openB:new Set(),opRun:new Set(),opWait:new Set(),opSay:{},opSel:{}};
 let db=null,assets=null,sample=null,uid=null,canImg=false;
 /* アプリ版 (claude.ai の外で動かす版) では、土台の app.js が window.SEIBI_APP を用意する: 使っている人の名前、通知の設定の欄、いま入っている作業の受け取り。claude.ai のデモでは null */
 const APP=window.SEIBI_APP||null;
@@ -397,7 +400,7 @@ const STAR=n=>{n=Math.max(1,Math.min(3,n||1));return '★'.repeat(n)+'☆'.repea
 const todoJob=t=>S.jobs.filter(j=>j.todo===t.id).sort((a,b)=>b.start-a.start)[0]||null;
 const todoState=t=>{const j=todoJob(t);return t.done||j?.end?'done':j?(j.pause?'paused':'doing'):'open'};
 const dueChip=t=>{if(!isDay(t.due))return null;const dt=new Date(t.due+'T00:00'),left=Math.round((dt-new Date(dkey(Date.now())+'T00:00'))/864e5),day=(dt.getMonth()+1)+'/'+dt.getDate()+' ('+'日月火水木金土'[dt.getDay()]+')',say=left<0?(-left)+'日 過ぎています':left===0?'今日まで':'あと '+left+'日';
-  return h('button',{type:'button',class:'dueb'+(left<0?' late':''),'aria-label':'期日 '+day+'、'+say+'。押すとカレンダーのその日に移ります',onclick:()=>{S.cal=t.due.slice(0,7);S.cday=t.due;render();requestAnimationFrame(()=>{$('#main').scrollTop=0})}},h('span',{class:'duc'},'期日'),day+' ・ '+say)};
+  return h('button',{type:'button',class:'dueb'+(left<0?' late':''),'aria-label':'期日 '+day+'、'+say+'。押すとカレンダーのその日に移ります',onclick:()=>{S.cal=t.due.slice(0,7);S.cday=t.due;S.cwide=false;render();requestAnimationFrame(()=>{$('#main').scrollTop=0})}},h('span',{class:'duc'},'期日'),day+' ・ '+say)};
 const todosOpen=()=>S.todos.filter(t=>todoState(t)!=='done');
 const todoName=t=>{const c=carName(t.carId);return c&&carIn(t.work)?.id!==t.carId?c+' ・ '+t.work:t.work};
 const todoMeta=(t,nd)=>{const st=todoState(t);return h('small',null,h('span',{class:'stars',role:'img','aria-label':'難易度 '+(t.lv||1)+' (3段階)'},STAR(t.lv)),[!nd&&t.due&&' ・ '+t.due.slice(5).replace('-','/')+' まで',t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by,(b=>b&&' ・ 参照: '+b.work+(b.man?' (部員の工程)':b.ref?' (手順書)':' ('+b.day.slice(5).replace('-','/')+'の記録)'))(refBook(t))].filter(Boolean).join(''),st==='doing'&&h('b',{class:'st'},' ・ 作業中'),st==='paused'&&h('b',{class:'st'},' ・ 中断中'))};
@@ -596,7 +599,7 @@ async function planOp(it,blob,forced){
     '- draw: 送った写真に、部員が緑・黄色の枠を書き込む画面を開く。pics が要る。',
     '- gal: 送った写真 (整備記録でないもの) を、みんなの画像集に出す (全員が見られ、AIが本を直す・作るときに使える)。pics が要る。',
     '- todo: 順位表に仕事を1つ足す。work が要る。car、due (期日。YYYY-MM-DD)、text (メモ)、level (難しさ 1〜3) は分かれば。いまある仕事の期日・メモ・難しさを変えるときは todo に T 番号。',
-    '- yotei: カレンダーに、この部員自身の作業の予定を1つ入れる (「明日の18時からオイル交換をする」のように、自分がいつ・何の整備をするかを書いた文)。work と day (YYYY-MM-DD) が要る。time (始める時刻。24時間の HH:MM) は書いてあれば。car は分かれば。text にメモ。順位表の仕事 (todo) とは別のもので、幹部でなくても選べる。',
+    '- yotei: カレンダーに、この部員自身の作業の予定を1つ入れる (「明日の18時からオイル交換をする」のように、自分がいつ・何の整備をするかを書いた文)。work と day (YYYY-MM-DD) が要る。time (始める時刻。24時間の HH:MM) は書いてあれば。「3限後」のような書き方は、その授業が終わる時刻にする (1限後=10:40、2限後=12:30、3限後=15:00、4限後=16:50、5限後=18:40、6限後=20:30)。car は分かれば。text にメモ。順位表の仕事 (todo) とは別のもので、幹部でなくても選べる。',
     '- done: 順位表の仕事を済みにする。todo が要る。',
     '- tdel: 順位表の仕事を消す。todo が要る。',
     '- plan: 大会・練習会・走行会などの予定の日までにしておく整備を、順位表の仕事として足す。予定表・日程表の写真や、予定を書いた文のとき。events に読み取った予定 (name と day=YYYY-MM-DD。年が書いてなければ、今日から先でいちばん近い日になる年)、jobs にその日までにしておくとよい整備 (work、due=その予定の2〜3日前、why=理由を30字以内) を6個まで。「車ごとの最近の整備」を見て、最近すんだ整備は入れない。car は、どの車の予定かが分かるときだけ。',
@@ -791,7 +794,7 @@ async function runOp(it){
         const id=newId();await store.put('todos',id,{carId:op.carId,work:op.work,lv:op.lv||2,note:op.note||'',due:op.due||'',by:S.by||'',ref:'',rank:Math.max(0,...S.todos.map(x=>x.rank||0))+10,at:Date.now(),done:0});
         await fin('順位表に、仕事を1件足しました。',{made:[id],go:{view:'cal'}});break}
       case'yotei':{if(!op.time){await fin('「作業の予定を入れる」の画面を開きました。');openPlan(null,op.day,{d:{carId:carOk(op.carId)?op.carId:'',work:hasWork(op.work)?op.work:''},other:hasWork(op.work)?'':op.work,memo:op.note||'',day:op.day,time:''});break}
-        const id=newId(),cid=carOk(op.carId)?op.carId:'';await store.put('plans',id,{day:op.day,time:op.time,at:new Date(op.day+'T'+op.time).getTime(),carId:cid,work:workFor(op.work,cid).slice(0,30),note:op.note||'',by:uid||'',who:S.me||APP?.name||'',made:Date.now()});S.cday=op.day;S.cal=op.day.slice(0,7);
+        const id=newId(),cid=carOk(op.carId)?op.carId:'';await store.put('plans',id,{day:op.day,time:op.time,at:new Date(op.day+'T'+op.time).getTime(),carId:cid,work:workFor(op.work,cid).slice(0,30),note:op.note||'',by:uid||'',who:S.me||APP?.name||'',made:Date.now()});S.cday=op.day;S.cal=op.day.slice(0,7);S.calDay=true;
         await fin('カレンダーに、作業の予定を入れました。',{made:[id],go:{view:'cal'}});break}
       case'done':await store.patch('todos',op.id,{done:Date.now()});await fin('仕事を済みにしました。',{go:{view:'cal'}});break;
       case'tdel':await store.del('todos',op.id);await fin('仕事を消しました。');break;
@@ -1309,6 +1312,9 @@ const sending=t=>h('div',{class:'msg'},h('div',{class:'mine'},h('div',{class:'ph
    色は少なく (7:02「Outlookのは少しカラフルすぎてわかりにくい」「色はなるべく少ないと嬉しい」): 予定 = 青い枠、期日 = 緑の枠、記録 = 黒、今日 = 赤い斜線 (7:40 の指定)。
    ネットで調べた手順書は日付がないので出さない */
 const WJ='日月火水木金土',dayPlus=(d,n)=>{const x=new Date(d+'T00:00');x.setDate(x.getDate()+n);return dkey(x)};
+/* 授業の時限と、終わる時刻 (ライカさん 2026-12-08 8:09 の時間割の写し: 1限 9:00〜10:40、2限 10:50〜12:30、3限 13:20〜15:00、4限 15:10〜16:50、5限 17:00〜18:40、6限 18:50〜20:30)。
+   予定の画面で「n限後」を押すと、その時限が終わる時刻が入る。時刻がちょうど終わる時刻の予定には「n限後」と添える */
+const KOMA=[[1,'10:40'],[2,'12:30'],[3,'15:00'],[4,'16:50'],[5,'18:40'],[6,'20:30']],komaOf=t=>{const k=KOMA.find(x=>x[1]===t);return k?k[0]+'限後':''},komaP=t=>komaOf(t)?' ('+komaOf(t)+')':'';
 const planAt=p=>Number(p.at)||new Date((p.day||'')+'T'+(p.time||'00:00')).getTime()||0;
 const planName=p=>[carName(p.carId),workFor(p.work||'',p.carId)].filter(Boolean).join(' ・ ')||'作業';
 /* 予定と同じ日に、同じ車 (予定に車があるとき) の同じ作業が始まっていれば、その予定は「始めました」 */
@@ -1326,10 +1332,11 @@ function viewCal(v){
     for(let t=new Date(d0+'T00:00');dkey(t)<=d1;t.setDate(t.getDate()+1))at(dkey(t)).bars.push({j,ln,s:dkey(t)===d0,e:dkey(t)===d1})}
   if(!isDay(S.cday))S.cday=today;
   const sel=S.cday,wide=!!S.cwide,sd=new Date(sel+'T00:00'),y=sd.getFullYear(),m=sd.getMonth()+1,mo=sel.slice(0,7);
-  /* 上の日付: たたんだときは、選んだ日の週 (1週間)。広げたときは、その月を週の区切りで全部 */
+  /* 上の日付: 開いたときは1か月 (ライカさん 2026-12-08 8:07「カレンダーは1ヶ月表示をデフォルトに」)。日付を押すと、その日の週 (1週間) にたたんで、下に1日の表を出す (iPhone のカレンダーと同じ動き)。
+     「2026年12月 ▼」を押すか、ほかの欄からカレンダーを開き直すと、1か月に戻る (hashchange)。月の ← → は、1か月のまま動く */
   const lead=new Date(y,m-1,1).getDay(),first=wide?dayPlus(mo+'-01',-lead):dayPlus(sel,-sd.getDay()),count=wide?Math.ceil((lead+new Date(y,m,0).getDate())/7)*7:7;
-  const pick=d=>{S.cday=d;S.cal=d.slice(0,7);S.calGo=true;render()};
-  const move=k=>()=>{if(wide){const d=new Date(y,m-1+k,1),m2=d.getFullYear()+'-'+pad(d.getMonth()+1);pick(today.startsWith(m2)?today:m2+'-01')}else pick(dayPlus(sel,7*k))};
+  const pick=(d,keep)=>{S.cday=d;S.cal=d.slice(0,7);if(!keep)S.cwide=false;S.calGo=true;render()};
+  const move=k=>()=>{if(wide){const d=new Date(y,m-1+k,1),m2=d.getFullYear()+'-'+pad(d.getMonth()+1);pick(today.startsWith(m2)?today:m2+'-01',true)}else pick(dayPlus(sel,7*k))};
   const cells=[];
   for(let i=0;i<count;i++){const k=dayPlus(first,i),e=days.get(k),dn=Number(k.slice(8)),np=e?e.plans.length:0,nw=e?e.books.length+e.jobs.length:0,nd=e?e.dues.length:0,ms=dn===1&&i>0&&!wide;
     cells.push(h('button',{type:'button',class:'cd2'+(k===today?' today':'')+(np?' pl':'')+(nd?' du':'')+(wide&&!k.startsWith(mo)?' out':''),'aria-pressed':String(k===sel),
@@ -1346,6 +1353,7 @@ function viewCal(v){
   const e=days.get(sel),left=Math.round((sd-new Date(today+'T00:00'))/864e5);
   v.append(hd,h('div',{class:'callg2'},h('span',null,h('u',{class:'cmk p'}),'予定 (青い枠)'),h('span',null,h('u',{class:'cmk d'}),'仕事の期日 (緑の枠)'),h('span',null,h('u',{class:'cmk r'}),'記録'),h('span',null,h('i',{class:'r'}),'今日')),
     h('button',{type:'button',class:'addp',onclick:()=>openPlan(null,sel)},'＋ '+dayJa(sel)+' に作業の予定を入れる'),
+    h('button',{type:'button',class:'pcalb',onclick:()=>openPhoneCal()},pcal().app?'スマホのカレンダーにも出しています ('+(PCAL.find(x=>x[0]===pcal().app)?.[1]||'')+')':'スマホのカレンダーにも出す (iPhone・Outlook)',h('i',{'aria-hidden':'true'},'›')),
     h('h3',{class:'agd'},m+'月'+sd.getDate()+'日 ('+WJ[sd.getDay()]+')',left===0?h('small',{class:'now'},'今日'):left===1?h('small',null,'明日'):left===-1?h('small',null,'きのう'):null));
   /* 下は、選んだ日の1日の表 (Outlook の「日」の表示と同じ形。ライカさん 2026-12-08 7:18「日付を選んだら時間で区切る1日表が出る感じでOutlookと同じく」)。
      上に、時刻のないもの (仕事の期日、時刻の分からない記録、中断した作業の途中)。その下に、1時間ごとの線と、その時刻のところに置いた予定 (青い枠の箱) と記録 (黒い箱)。期日は緑の枠の行 (7:40「予定のところを青色で枠つける感じに青枠で。期日も緑枠で」)。
@@ -1380,13 +1388,51 @@ function viewCal(v){
     tl.append(h(on?'button':'div',{type:on?'button':null,class:'ev '+(p?'p':'r')+(dn?' dn':''),onclick:on,
       style:'top:'+((x.a-h0*60)/60*HH+1)+'px;height:'+((x.z-x.a)/60*HH-3)+'px;left:calc(52px + (100% - 52px)*'+(x.c/x.n).toFixed(4)+');width:calc((100% - 52px)/'+x.n+' - 3px)'},
       h('b',null,p?planName(p):nm(x.b||j)),
-      h('small',null,p?(p.time||'')+' 予定 ・ '+(p.who||'名前なし')+(dn?' ・ 始めました':'')+(p.note?' ・ '+p.note:'')
+      h('small',null,p?(p.time||'')+komaP(p.time)+' 予定 ・ '+(p.who||'名前なし')+(dn?' ・ 始めました':'')+(p.note?' ・ '+p.note:'')
         :clock(j.start)+'〜'+(j.end?clock(j.end):j.pause?' 中断中':' 作業中')+' 記録'+(j.end?' ・ '+span(dur(j)):'')+(x.b?' ・ 写真 '+x.b.items.length+'枚':' ・ 写真なし')+ppl(j))))}
   if(sel===today){const n=minOf(now);if(n>=h0*60&&n<=h1*60)tl.append(h('i',{class:'tln','aria-hidden':'true',style:'top:'+((n-h0*60)/60*HH)+'px'}))}
   /* 日付を押したあと: その日の最初の予定・記録が画面の外なら、そこまで動かす (上の月と日付の段は残る)。何もない日は、いちばん上へ */
   if(S.calGo){S.calGo=false;requestAnimationFrame(()=>{const mn=$('#main'),f=tl.querySelector('.ev');if(!f||wide){if(!wide)mn.scrollTop=0;return}
     const y0=f.getBoundingClientRect().top-hd.getBoundingClientRect().bottom,room=mn.getBoundingClientRect().bottom-hd.getBoundingClientRect().bottom-54;
     if(y0<8||y0>room-HH*2)mn.scrollTop+=y0-HH})}
+}
+/* ---------- スマホのカレンダーに出す ----------
+   ライカさん 2026-12-08 7:53「カレンダーの仕事の期日と本人の仕事の予定を個人のスマホのカレンダーアプリに追加提案する機能」「OutlookかiPhoneのカレンダーアプリかどちらかも選べるように」。
+   しくみ: 人ごとの予定の一覧 (iCalendar。アプリ版の /api/cal/<人ごとの文字列>.ics) を、スマホのカレンダーアプリに「照会 (定期受信)」でつなぐ。1回つなぐと、あとから入った期日や予定も自動で出る。
+   1件ずつ渡す形にしなかった理由: iPhone のホーム画面アプリからは予定のファイル (.ics) を開けず、Outlook のアプリに予定を渡すリンクもスマホでは動かない、という報告が多いため。
+   アプリ版だけ (デモの画面は、外のアプリを開けない)。この端末でどれを押したか・「いまはしない」を押したかは、端末の seibi-pcal に覚える */
+const PCAL=[['ios','iPhone のカレンダー','iPhone'],['ol','Outlook','Outlook'],['gc','Google カレンダー','Google']];
+const pcal=()=>{try{return JSON.parse(localStorage.getItem('seibi-pcal')||'null')||{}}catch{return{}}},pcalSet=o=>{try{localStorage.setItem('seibi-pcal',JSON.stringify(o))}catch{}};
+/* 予定や期日を入れたあとの提案。まだつないでいなくて、「いまはしない」も押していない端末にだけ出す */
+const pcalAsk=()=>{const c=pcal();if(APP?.calLink&&!c.app&&!c.no)setTimeout(()=>{if(!sheet.classList.contains('on'))openPhoneCal(true)},500)};
+function openPhoneCal(ask){
+  const ua=navigator.userAgent,d={app:pcal().app||(/iPhone|iPad|iPod/.test(ua)?'ios':/Android/.test(ua)?'gc':'ol'),url:''};
+  const seg=h('div',{class:'seg'}),body=h('div',{style:'display:grid;gap:10px'}),msg=h('div',{class:'draft',role:'alert'});
+  const done=k=>{pcalSet({app:k,at:Date.now()});setTimeout(()=>{paint();render()},400)};
+  const lnk=(k,href,t,sm,pri)=>h('a',{class:'lnk'+(pri?' pri':''),href,...(k==='ios'?{}:{target:'_blank',rel:'noopener'}),onclick:()=>done(k)},t,sm&&h('small',null,sm));
+  const copy=async()=>{try{await navigator.clipboard.writeText(d.url);msg.textContent='アドレスをコピーしました。'}catch{msg.textContent='コピーできませんでした。下のアドレスを長押しして、コピーしてください。'}};
+  const paint=()=>{
+    seg.replaceChildren(...PCAL.map(([k,t,sh])=>h('button',{type:'button',style:'min-height:60px;font-size:16px;padding:4px 6px;line-height:1.25','aria-label':t,'aria-pressed':String(d.app===k),onclick:()=>{d.app=k;msg.textContent='';paint()}},sh)));
+    if(!APP?.calLink){body.replaceChildren(h('div',{class:'time'},'スマホのカレンダーに出す機能は、アプリ版で使えます。このデモの画面からは、スマホのカレンダーアプリを開けません。'));return}
+    if(!d.url){body.replaceChildren(h('div',{class:'time',role:'status'},h('span',{class:'spin'}),'アドレスを用意しています…'));return}
+    const web='webcal://'+d.url.replace(/^https?:\/\//,''),q='?url='+encodeURIComponent(d.url)+'&name='+encodeURIComponent('整備ノート'),cc=pcal();
+    body.replaceChildren(...K(
+      d.app==='ios'&&[lnk('ios',web,'iPhone のカレンダーに追加する',null,true),h('div',{class:'time'},'押すと iPhone の「カレンダー」が開いて、「照会カレンダーを追加」の確認が出ます。そのまま「照会」「追加」と押すと入ります。')],
+      d.app==='ol'&&[lnk('ol','https://outlook.office.com/calendar/0/addfromweb'+q,'Outlook に追加する','大学・職場のアカウント',true),lnk('ol','https://outlook.live.com/calendar/0/addfromweb'+q,'個人のアカウントはこちら','outlook.com・hotmail など'),
+        h('div',{class:'time'},'ブラウザーで Outlook (Web 版) が開きます。サインインして「インポート」を押すと、Outlook のアプリにも出ます。スマホでうまく開かないときは、下の「アドレスをコピー」を押して、パソコンの Outlook の「予定表を追加」→「Web から定期受信」に貼ってください。')],
+      d.app==='gc'&&[lnk('gc','https://calendar.google.com/calendar/render?cid='+encodeURIComponent(web),'Google カレンダーに追加する',null,true),h('div',{class:'time'},'ブラウザーで Google カレンダーが開きます。「追加」を押すと、スマホの Google カレンダーにも出ます。')],
+      h('div',{class:'row'},h('button',{type:'button',onclick:copy},'アドレスをコピー')),h('input',{type:'text',readonly:true,'aria-label':'予定の一覧のアドレス',value:d.url,style:'font-size:12px;min-height:44px',onfocus:e=>e.target.select()}),
+      cc.app&&h('div',{class:'done'},'この端末では、'+hm(cc.at)+' に「'+(PCAL.find(x=>x[0]===cc.app)?.[1]||'')+'」を押しました。'),
+      h('div',{class:'time'},'スマホのカレンダーに出るまで、時間がかかることがあります (iPhone は数分から数時間、Outlook と Google は数時間から1日)。予定の時刻の通知は、これまでどおりこのアプリからも届きます。'),
+      h('div',{class:'time'},'やめるときは、スマホのカレンダーアプリの側で「整備ノート」のカレンダーを消します。このアドレスを知っている人は、期日と自分の予定を見られるので、ほかの人には送らないでください。')))};
+  paint();
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'スマホのカレンダーに出す'},h('div',{class:'ttl'},'スマホのカレンダーに出す',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
+    ask&&h('div',{class:'meta'},'いま入れたものを、スマホのカレンダーアプリにも出しますか?'),
+    h('div',{class:'time'},'仕事の期日 (順位表の、済んでいない仕事) と、自分が入れた作業の予定を、スマホのカレンダーアプリにも出せます。1回つなぐと、あとから入った期日や予定も、自動で出ます。'),
+    h('label',null,'どのカレンダーに出しますか?'),seg,body,msg,
+    ask&&h('div',{class:'row'},h('button',{type:'button',class:'ghost',onclick:()=>{pcalSet({...pcal(),no:true});closeSheet()}},'いまはしない (次からは聞かない)'))));
+  sheet.classList.add('on');
+  if(APP?.calLink)APP.calLink().then(u=>{d.url=u;paint()},()=>{body.replaceChildren();msg.textContent='アドレスを用意できませんでした。通信を確かめて、もう一度開いてください。'});
 }
 /* 個人の作業の予定 (ライカさん 2026-12-08 6:51「カレンダーに個人が作業する予定を入れるようにして、その際は何時に何の整備するか入れられるように」)。
    plans/<id> = {by, who, day, time, at, carId, work, note, made}。全員のカレンダーに出る。直す・消すのは入れた本人だけ。
@@ -1397,13 +1443,13 @@ function openPlan(p,day,keep,time){
   const begin=q=>{const t=q.todo&&todosOpen().find(x=>x.id===q.todo);S.job={carId:carOk(q.carId)?q.carId:'',work:q.work||'',who:S.job.who||'',todo:''};saveJob();closeSheet();openStart(t?t.id:undefined)};
   if(p&&!own){
     sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業の予定'},ttl('作業の予定'),
-      h('div',{class:'pv'},h('b',null,planName(p)),h('span',null,dayJa(p.day)+' の '+(p.time||'')+' から'),h('span',null,'入れた人: '+(p.who||'名前なし')),p.note&&h('span',null,'メモ: '+p.note)),
+      h('div',{class:'pv'},h('b',null,planName(p)),h('span',null,dayJa(p.day)+' の '+(p.time||'')+komaP(p.time)+' から'),h('span',null,'入れた人: '+(p.who||'名前なし')),p.note&&h('span',null,'メモ: '+p.note)),
       h('div',{class:'time'},'ほかの人が入れた予定です。直す・消すのは、入れた本人だけができます。'),
       h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>begin(p)},'この作業を始める (いっしょに作業する)'))));
     sheet.classList.add('on');return}
   const d=keep?keep.d:{carId:carOk(p?.carId)?p.carId:'',work:p?.work||'',todo:p?.todo||''},nx=new Date(Date.now()+36e5);
   const dayI=h('input',{type:'date','aria-label':'日付',value:keep?keep.day:p?.day||(isDay(day)?day:today)}),timeI=h('input',{type:'time',step:300,'aria-label':'時刻',value:keep?keep.time:p?.time||time||(dayI.value===today&&nx.getHours()>0?pad(nx.getHours())+':00':'18:00')});
-  const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),timeBox=h('div',{class:'wk'}),when=h('div',{class:'time'}),msg=h('div',{class:'draft',role:'alert'});
+  const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),timeBox=h('div',{class:'koma'}),when=h('div',{class:'time'}),msg=h('div',{class:'draft',role:'alert'});
   const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: クラッチ交換)',maxlength:30,value:keep?keep.other:hasWork(d.work)?'':d.work});
   const memo=h('input',{type:'text',placeholder:'例: 部品は部室の棚。手伝える人は声をかけて',maxlength:60,value:keep?keep.memo:p?.note||''});
   const back=()=>openPlan(p,day,{d,other:other.value,memo:memo.value,day:dayI.value,time:timeI.value});
@@ -1424,8 +1470,8 @@ function openPlan(p,day,keep,time){
   other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks()});
   const okTime=()=>isDay(dayI.value)&&/^\d\d:\d\d$/.test(timeI.value);
   const paintTime=()=>{const tv=timeI.value;
-    timeBox.replaceChildren(...['9:00','13:00','15:00','17:00','18:00','19:00'].map(t=>{const x=t.padStart(5,'0');return h('button',{type:'button','aria-pressed':String(tv===x),onclick:()=>{timeI.value=x;paintTime()}},t)}));
-    when.textContent=okTime()?dayJa(dayI.value)+' の '+tv+' から始める予定です。'+(new Date(dayI.value+'T'+tv).getTime()<Date.now()?' もう過ぎた時刻です。':''):'日付と時刻を入れてください。'};
+    timeBox.replaceChildren(...KOMA.map(([n,x])=>h('button',{type:'button','aria-pressed':String(tv===x),'aria-label':n+'限後 ('+x+')',onclick:()=>{timeI.value=x;paintTime()}},n+'限後',h('small',null,x))));
+    when.textContent=okTime()?dayJa(dayI.value)+' の '+tv+komaP(tv)+' から始める予定です。'+(new Date(dayI.value+'T'+tv).getTime()<Date.now()?' もう過ぎた時刻です。':''):'日付と時刻を入れてください。'};
   for(const el of [dayI,timeI]){el.addEventListener('input',paintTime);el.addEventListener('change',paintTime)}
   paintCars();paintWorks();paintTime();
   const save=()=>guard(async()=>{const work=other.value.trim()||d.work;
@@ -1434,10 +1480,10 @@ function openPlan(p,day,keep,time){
     if(!carOk(d.carId)){const c=carIn(work);if(c)d.carId=c.id}
     const cid=carOk(d.carId)?d.carId:'',q={day:dayI.value,time:timeI.value,at:new Date(dayI.value+'T'+timeI.value).getTime(),carId:cid,work:workFor(work,cid).slice(0,30),note:memo.value.trim(),todo:tdOf()?.id||''};
     if(p)await store.patch('plans',p.id,q);else await store.put('plans',newId(),{...q,by:uid||'',who:S.me||APP?.name||'',made:Date.now()});
-    S.cday=q.day;S.cal=q.day.slice(0,7);S.calGo=true;closeSheet();render();tell(p?'予定を直しました。':'予定を入れました。カレンダーの '+dayJa(q.day)+' に出ています。')});
+    S.cday=q.day;S.cal=q.day.slice(0,7);S.cwide=false;S.calGo=true;closeSheet();render();tell(p?'予定を直しました。':'予定を入れました。カレンダーの '+dayJa(q.day)+' に出ています。');pcalAsk()});
   let armed=false;const del=p&&h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{if(!armed){armed=true;del.textContent='本当に消す';del.style.color='var(--red)';return}await store.del('plans',p.id);closeSheet();render()})},'この予定を消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業の予定'},ttl(p?'作業の予定を直す':'作業の予定を入れる'),
-    h('label',null,'1. いつ? (日付と、始める時刻)'),h('div',{class:'dtrow'},h('div',null,dayI),h('div',null,timeI)),timeBox,when,
+    h('label',null,'1. いつ? (日付と、始める時刻)'),h('div',{class:'dtrow'},h('div',null,dayI),h('div',null,timeI)),h('div',{class:'lab'},'何限後に始める? (押すと、その授業が終わる時刻が入ります)',timeBox),when,
     h('label',null,'2. 何の整備?'),tdBox,wf.q,worksBox,wf.tog,wf.more,other,wa.box,
     h('label',null,'3. どの車? (空でも可)'),carsBox,
     h('label',null,'メモ (空でも可)',memo),
@@ -2468,6 +2514,7 @@ function openTodo(t,keep){
     const p={carId:d.carId,work,lv:d.lv,note:memo.value.trim(),due:due.value||'',by:by.value.trim(),ref:d.ref||''};S.by=p.by;try{localStorage.setItem('seibi-by',p.by)}catch{}
     const tid=t?t.id:newId();
     if(t)await store.patch('todos',t.id,p);else await store.put('todos',tid,{...p,rank:Math.max(0,...S.todos.map(x=>x.rank||0))+10,at:Date.now(),done:0});closeSheet();
+    if(mk!==true&&p.due)pcalAsk();
     if(mk===true){const w2=workOnly(work,car(d.carId)).slice(0,30)||work;S.hold=false;location.hash='#shelf';setTimeout(()=>openProc(null,{carId:d.carId,work:w2,todo:tid}),300)}});
   let armed=false;const del=t&&h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{if(!armed){armed=true;del.textContent='本当に消す';del.style.color='var(--red)';return}await store.del('todos',t.id);closeSheet()})},'このやることを消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'やることの追加'},h('div',{class:'ttl'},t?'やることを直す':'やることを追加する',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
@@ -2603,7 +2650,8 @@ function render(toEnd){
   v.classList.toggle('tight',tight);
   askCheck();
 }
-window.addEventListener('hashchange',()=>{if(S.hold)S.hold=false;else S.book=null;if(!FAM.includes(viewNow())){S.sc=null;S.sw=null;S.temp=false}render(true);if(viewNow()!=='chat')$('#main').scrollTop=0});
+let lastView=viewNow();
+window.addEventListener('hashchange',()=>{const vn=viewNow();if(vn==='cal'&&lastView!=='cal')S.cwide=!S.calDay;S.calDay=false;lastView=vn;if(S.hold)S.hold=false;else S.book=null;if(!FAM.includes(viewNow())){S.sc=null;S.sw=null;S.temp=false}render(true);if(viewNow()!=='chat')$('#main').scrollTop=0});
 /* やりとりの下のボタンで撮った写真はすぐ送る。最初の画面で撮った写真はためておく */
 $('#shoot').addEventListener('click',()=>camGo('send'));
 $('#pick').addEventListener('click',()=>$('#lib').click());
