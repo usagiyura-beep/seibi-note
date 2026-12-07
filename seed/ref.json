@@ -11,6 +11,15 @@
    }
   },
   {
+   "path": "cars/vitz",
+   "data": {
+    "name": "ヴィッツ",
+    "model": "NCP91",
+    "alias": "ビッツ",
+    "at": 1796650000000
+   }
+  },
+  {
    "path": "items/ref-oil1",
    "file": "oil1",
    "data": {
