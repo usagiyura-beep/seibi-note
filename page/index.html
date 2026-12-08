@@ -146,6 +146,7 @@ nav a[data-n]::after{content:'';flex:none;width:10px;height:10px;border-radius:5
 .pen button i{font-style:normal;display:inline-block;width:18px;height:18px;box-sizing:border-box;border-radius:4px;border:3px solid #17c964;vertical-align:-3px;margin-right:6px}.pen button.y i{border-color:#ffd60a}
 .pen button.g[aria-pressed=true]{border-color:#17c964;background:#17c96433}.pen button.y[aria-pressed=true]{border-color:#ffd60a;background:#ffd60a40}
 .mmk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.mmk button{min-height:56px;font-size:20px;font-weight:900;padding:0}.mmk button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fdel{display:grid;gap:6px}.fdel b{font-size:14px}.fdel .row{gap:6px}.fdel button{min-height:48px;padding:4px 12px;font-size:16px}.fdel .fxs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.fdel button.fx{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 2px;font-size:15px;white-space:nowrap;border:2px solid #17c964}.fdel button.fx.y{border-color:#ffd60a}.fdel button.fx i{font-style:normal;font-size:20px;line-height:1}
 .frow{border:2px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:8px}.frow.g{border-color:#17c964}.frow.y{border-color:#ffd60a}.frow .row button{font-size:15px;min-height:48px;padding:4px 14px}
 .lab{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:700}.unitin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.unitin span{font-size:17px;color:var(--ink)}
 .time{font-size:13px;color:var(--mute)}
@@ -1462,7 +1463,7 @@ function photo(it,onclick,marks){
       return[h('span',{class:'pin'+(m.ai?'':' ok'),style:pos},String(i+1)),!it.fin&&h('span',{class:'ptag'+(m.ai?'':' ok')+(m.x<.34?' l':m.x>.66?' r':'')+(m.y>.8?' u':''),style:pos},[m.size,m.torque].filter(Boolean).join(' ')||m.label)]}),it.net&&h('span',{class:'netb'},it.net.by?'ネットの写真: '+it.net.by+' / '+it.net.lic:(it.net.loc?'位置確認の写真: ':'本棚の写真: ')+it.net.t));
 }
 /* 枠を書き込む入口。写真や図が出るところには、どこにもこのボタンを置く (AIチャット・本棚の本・手順書の図・作業案内・直す画面・最後の確認の写真) */
-const drawBtn=(it,long)=>h('button',{type:'button',onclick:()=>openDraw(it.id)},(it.marks||[]).some(m=>m.c)?'枠を直す・足す':long?'枠を書き込む (緑・黄)':'枠を書き込む');
+const drawBtn=(it,long)=>h('button',{type:'button',onclick:()=>openDraw(it.id)},(it.marks||[]).some(m=>m.c)?'枠を直す・消す':long?'枠を書き込む (緑・黄)':'枠を書き込む');
 const frameLines=it=>(it.marks||[]).map((m,i)=>m.c?markLine(m,i):null);
 /* たたむ (ライカさん 2026-12-08「大きすぎるので折りたたんで広げられるように」「長すぎるメッセージは折りたたむ」「ラインみたいに」):
    やりとりの長い文と灰色の箱は数行で切り、小さい「もっと見る」で広げ、「たたむ」で戻す。広げたものは S.openB に覚える (画面を閉じるまで) */
@@ -2194,7 +2195,7 @@ function openEdit(id,back){
   let armed=false;const del=h('button',{type:'button',class:'ghost',onclick:async()=>{if(!armed){armed=true;del.textContent='本当に消す (元に戻せません)';del.style.color='var(--red)';return}
     try{await store.del('items',it.id);if(it.img&&assets){try{await assets.delete(it.img)}catch{}}fin()}catch{msg.textContent='消せませんでした。'}}},'この記録を消す');
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'仕分けを直す'},h('div',{class:'ttl'},'仕分けと書き込みを直す',h('button',{type:'button',class:'ghost',onclick:fin},'閉じる')),
-    pic,it.kind==='photo'&&h('div',{class:'row'},h('button',{type:'button',onclick:async()=>{await save(!!it.ok,true);setTimeout(()=>openDraw(it.id,back),350)}},(it.marks||[]).some(m=>m.c)?'枠を直す・足す (緑・黄)':'枠を書き込む (緑・黄)')),seg,fields,extra,msg,
+    pic,it.kind==='photo'&&h('div',{class:'row'},h('button',{type:'button',onclick:async()=>{await save(!!it.ok,true);setTimeout(()=>openDraw(it.id,back),350)}},(it.marks||[]).some(m=>m.c)?'枠を直す・消す (緑・黄)':'枠を書き込む (緑・黄)')),seg,fields,extra,msg,
     h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>save(true)},'これで確定'),h('button',{type:'button',onclick:()=>save(false)},'下書きのまま保存')),(mine(it)||it.cat==='seibi')&&del));
   sheet.classList.add('on');
 }
@@ -2451,7 +2452,7 @@ function openGal(pre,f0){
         h('div',{class:'bigp'},photo(cur)),h('div',{class:'meta'},h('span',{class:'tag '+(cur.cat==='seibi'?'':'o')},kindName(cur)),cur.part||''),
         cur.cap&&h('div',{class:cur.capAi?'ai':'',style:'white-space:pre-wrap'},cur.cap),cur.text&&cur.text!==cur.cap&&h('div',{class:'time'},'付けた説明: '+cur.text),
         h('div',{style:'font-size:14px'},frameLines(cur)),h('div',{class:'time'},galFrom(cur)+' ・ '+hm(cur.at)+(cur.who?' ・ '+cur.who:'')),
-        canEd&&h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>openDraw(cur.id,show)},(cur.marks||[]).some(m=>m.c)?'枠を直す・足す (緑・黄)':'枠を書き込む (緑・黄)'),
+        canEd&&h('div',{class:'row'},h('button',{type:'button',class:'pri',onclick:()=>openDraw(cur.id,show)},(cur.marks||[]).some(m=>m.c)?'枠を直す・消す (緑・黄)':'枠を書き込む (緑・黄)'),
           h('button',{type:'button',onclick:()=>cur.man&&bk?openStep(bk,cur):openEdit(cur.id,show)},edT),
           canAi&&h('button',{type:'button',class:'aiask',onclick:()=>openOrder(cur,()=>chatTo(cur.id))},'AIに操作を頼む')),
         canEd&&h('div',{class:'time'},'枠では、操作したところ (緑) と、外した・付けたボルトやナット (黄。何ミリか・規定トルク) を囲めます。「'+edT+'」では、車・作業・工程の名前・説明と、ボルトの名前や役割の書き込みを直せます。'),
@@ -2889,7 +2890,7 @@ function openTray(){
     const pend=heldPend(),n=S.held.length+pend.filter(t=>!t.fail).length;
     if(!S.held.length&&!pend.length){closeSheet();return}
     box.replaceChildren(...K(S.held.map(it=>h('figure',null,h('img',{src:thumb(it),alt:'ためた写真'}),
-        h('button',{type:'button',onclick:()=>openDraw(it.id,true)},(n=>n?'枠 '+n+'個・直す':'書き込む')((it.marks||[]).filter(m=>m.c).length)),
+        h('button',{type:'button',onclick:()=>openDraw(it.id,true)},(n=>n?'枠 '+n+'個・直す・消す':'書き込む')((it.marks||[]).filter(m=>m.c).length)),
         h('button',{type:'button','aria-pressed':String(nid===it.id),onclick:()=>{nid=nid===it.id?'':it.id;paint()}},it.text?'説明あり・直す':'説明を書く'),
         h('button',{type:'button',style:armed.has(it.id)?'color:var(--red)':null,onclick:()=>{if(!armed.has(it.id)){armed.add(it.id);paint();return}dropHeld(it)}},armed.has(it.id)?'本当に消す':'消す'))),
       pend.map(t=>h('figure',null,h('img',{src:t.url,alt:'保存中の写真',style:'opacity:.6'}),
@@ -2915,6 +2916,19 @@ function openDraw(id,back){
   const lay=h('div',{class:'lay'}),pic=h('div',{class:'ph draw',style:it.w&&it.h?'width:min(100%,calc(56dvh*'+(it.w/it.h).toFixed(4)+'))':null},h('img',{src:TU.get(it.id)||src(it),alt:'書き込む写真',width:it.w,height:it.h,draggable:'false'}),lay);
   const pen=h('div',{class:'pen'}),body=h('div',{style:'display:grid;gap:10px'}),msg=h('div',{class:'draft',role:'alert'}),foot=h('div',{class:'row wide stick'});
   const done=()=>{closeSheet();if(typeof back==='function')back();else if(back)openTray()};
+  /* 余計な枠をすぐ消す (ライカさん 2026-12-08 13:54「余計な枠をつけてしまった時に消せるように全てのところでなおして」、まちがえて入った緑の枠が4つ重なった写しつき)。
+     前は、枠を消すボタンが下の一覧の中にあり、画面を下へ送らないと出なかった。写真のすぐ下に、枠の番号のボタン (押すとその枠が消える)・「1つ戻す」・「すべて消す」を置く。
+     枠を書く画面は、AIチャット・ためた写真・本のページ・作業案内・直す画面・画像集のどこから開いても同じなので、どこでも同じように消せる */
+  const hist=[],snap=()=>{hist.push(JSON.stringify(d.marks));if(hist.length>40)hist.shift()},bar=h('div',{class:'fdel'}),said=h('div',{class:'time',role:'status'});
+  const undo=()=>{if(!hist.length)return;d.marks=JSON.parse(hist.pop());d.ask=-1;d.fresh=false;d.dirty=true;msg.textContent='';said.textContent='1つ前に戻しました。';paint()};
+  const rm=i=>{const m=d.marks[i];if(!m)return;snap();d.marks.splice(i,1);d.dirty=true;msg.textContent='';said.textContent=(m.c==='y'?'黄':'緑')+(NUM[i]||'')+' の枠を消しました。まちがえたときは「1つ戻す」で戻せます。';paint()};
+  const clr=()=>{const n=d.marks.filter(m=>m.c).length;if(!n)return;snap();d.marks=d.marks.filter(m=>!m.c);d.dirty=true;msg.textContent='';said.textContent='枠を '+n+'個、すべて消しました。まちがえたときは「1つ戻す」で戻せます。';paint()};
+  const paintBar=()=>{const fr=d.marks.map((m,i)=>[m,i]).filter(([m])=>m.c);
+    bar.style.display=d.ask>=0||(!fr.length&&!hist.length)?'none':'';
+    bar.replaceChildren(...K(fr.length>0&&h('b',null,'消したい枠の番号を押すと、その枠が消えます'),
+      fr.length>0&&h('div',{class:'fxs'},fr.map(([m,i])=>h('button',{type:'button',class:'fx '+m.c,'aria-label':(m.c==='y'?'黄':'緑')+(i+1)+'番の枠を消す',onclick:()=>rm(i)},h('i',null,NUM[i]||String(i+1)),'消す'))),
+      (hist.length>0||fr.length>1)&&h('div',{class:'row'},hist.length>0&&h('button',{type:'button',onclick:undo},'1つ戻す'),fr.length>1&&h('button',{type:'button',onclick:clr},'すべて消す')),
+      said.textContent&&said))};
   const r3=v=>Math.round(v*1000)/1000;
   const at=e=>{const r=pic.getBoundingClientRect();return{x:unit((e.clientX-r.left)/r.width),y:unit((e.clientY-r.top)/r.height),r}};
   const box=(a,b,r)=>{let w=Math.abs(a.x-b.x),hh=Math.abs(a.y-b.y),x=(a.x+b.x)/2,y=(a.y+b.y)/2;
@@ -2926,7 +2940,7 @@ function openDraw(id,back){
     e.preventDefault();try{pic.setPointerCapture(e.pointerId)}catch{}const p=at(e);d.st={a:p,b:p,r:p.r};paintPic()});
   pic.addEventListener('pointermove',e=>{if(!d.st)return;d.st.b=at(e);paintPic()});
   pic.addEventListener('pointerup',e=>{if(!d.st)return;const b=box(d.st.a,at(e),d.st.r);d.st=null;
-    d.marks.push({c:d.c,x:r3(b.x),y:r3(b.y),w:r3(b.w),h:r3(b.h),label:d.c==='y'?YL:GL,size:'',torque:'',n:0,act:'',ai:false});d.dirty=true;msg.textContent='';
+    snap();d.marks.push({c:d.c,x:r3(b.x),y:r3(b.y),w:r3(b.w),h:r3(b.h),label:d.c==='y'?YL:GL,size:'',torque:'',n:0,act:'',ai:false});d.dirty=true;msg.textContent='';said.textContent='';
     if(d.c==='y'){d.ask=d.marks.length-1;d.fresh=true}paint()});
   pic.addEventListener('pointercancel',()=>{d.st=null;paintPic()});
   const askBox=()=>{const i=d.ask,m=d.marks[i];
@@ -2948,11 +2962,11 @@ function openDraw(id,back){
       h('div',{class:'lab'},'どうしましたか?',act),axb,h('div',{class:'lab'},'何ミリですか? (工具のサイズ)',mm,h('div',{class:'unitin'},sz,h('span',null,'mm'))),tqb,
       h('div',{class:'lab'},'名前 (分かれば。空でも可)',nm),
       h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:ok},'これで入れる'),
-        h('button',{type:'button',onclick:()=>{d.marks.splice(i,1);d.ask=-1;d.fresh=false;d.dirty=true;msg.textContent='';paint()}},d.fresh?'この枠をやめる':'この枠を消す')))};
+        h('button',{type:'button',onclick:()=>{if(d.fresh)hist.pop();else snap();d.marks.splice(i,1);d.ask=-1;d.fresh=false;d.dirty=true;msg.textContent='';said.textContent='';paint()}},d.fresh?'この枠をやめる':'この枠を消す')))};
   const listBox=()=>{const fr=d.marks.map((m,i)=>[m,i]).filter(([m])=>m.c);
     return fr.length?fr.map(([m,i])=>h('div',{class:'frow '+m.c},h('div',null,[...markLine(m,i).childNodes],m.c==='y'&&!m.size&&h('span',{class:'draft'},' ・ 何ミリかが未入力')),
         m.c==='g'&&h('input',{type:'text',maxlength:24,placeholder:'ひとこと (空でも可) 例: ここをゆるめる','aria-label':'ひとこと',value:m.label===GL?'':m.label,oninput:e=>{m.label=e.target.value.trim().slice(0,24)||GL;d.dirty=true;paintPic()}}),
-        h('div',{class:'row'},m.c==='y'&&h('button',{type:'button',onclick:()=>{d.ask=i;d.fresh=false;paint()}},'直す'),h('button',{type:'button',class:'ghost',onclick:()=>{d.marks.splice(i,1);d.dirty=true;msg.textContent='';paint()}},'消す'))))
+        h('div',{class:'row'},m.c==='y'&&h('button',{type:'button',onclick:()=>{d.ask=i;d.fresh=false;paint()}},'直す'),h('button',{type:'button',class:'ghost',onclick:()=>rm(i)},'消す'))))
       :h('div',{class:'time'},'まだ枠はありません。')};
   const save=()=>guard(async()=>{const cur=find();if(!cur){done();return}
     const fr=d.marks.filter(m=>m.c).map(m=>({x:m.x,y:m.y,w:m.w,h:m.h,c:m.c,label:(m.label||(m.c==='y'?YL:GL)).slice(0,24),size:m.size||'',torque:m.torque||'',n:cnt(m.n),act:m.act||'',ai:false,...(m.la?{la:true}:{}),...(m.act==='x'&&m.at?{at:m.at}:{})}));
@@ -2965,13 +2979,13 @@ function openDraw(id,back){
   let armed=false;const quit=h('button',{type:'button',onclick:()=>{if(d.dirty&&!armed){armed=true;quit.textContent='保存せずに閉じる';quit.style.color='var(--red)';return}done()}},'やめる');
   const paint=()=>{
     pen.replaceChildren(...[['g','緑の枠','操作した・触ったところ'],['y','黄色の枠','外した・付けたボルトやナットなど']].map(([k,t,sub])=>h('button',{type:'button',class:k,'aria-pressed':String(d.c===k),disabled:d.ask>=0,onclick:()=>{d.c=k;S.pen=k;paint()}},h('span',null,h('i'),t),h('small',null,sub))));
-    paintPic();
-    body.replaceChildren(...K(d.ask>=0?askBox():[h('div',{class:'time'},'色を選んで、写真の上を指でなぞると枠が書けます。軽く押すだけでも四角い枠が入ります。'),listBox()]));
+    paintPic();paintBar();
+    body.replaceChildren(...K(d.ask>=0?askBox():[h('div',{class:'time'},'色を選んで、写真の上を指でなぞると枠が書けます。軽く押すだけでも四角い枠が入ります。余計な枠は、写真のすぐ下の番号のボタンで消せます。'),listBox()]));
     foot.style.display=d.ask>=0?'none':'';
     if(d.ask>=0)setTimeout(()=>$('#askbox')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30);
   };
   foot.append(h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:save},'書き込みを保存'),quit);
-  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'写真に書き込む','data-lock':'1'},h('div',{class:'ttl'},'写真に書き込む'),pic,pen,body,msg,foot));
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'写真に書き込む','data-lock':'1'},h('div',{class:'ttl'},'写真に書き込む'),pic,bar,pen,body,msg,foot));
   sheet.classList.add('on');paint();
 }
 const camGo=mode=>{S.cam=mode;$('#cam').click()};
