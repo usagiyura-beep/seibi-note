@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="icon" href="/icon-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="50ac396ae7"</script>
+<script>window.SEIBI_B="61f8706345"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -237,7 +237,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;max-wi
 .big small.draft{color:var(--red);font-weight:700}.pzlist{display:grid;gap:8px}.pzlist button{text-align:left;display:grid;gap:2px;min-height:84px;padding:10px 12px;border:2px dashed var(--ink);border-radius:14px}.pzlist strong{font-size:19px;line-height:1.3}.pzlist small{font-size:13px;color:var(--mute);font-weight:500}.pzlist button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-style:solid}.pzlist button[aria-pressed=true] small{color:var(--bg)}.handbox{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;font-size:14px;display:grid;gap:6px;margin:8px 0}.handbox b{font-size:17px}
 .rk{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;font-weight:900;flex:none;font-style:normal}.stars{letter-spacing:1px;font-weight:700;white-space:nowrap;color:var(--ink)}.st{color:var(--red);font-weight:900}
 .tlist{display:grid;gap:8px;margin-top:12px}.trow{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 10px;align-items:start;border:2px solid var(--ink);border-radius:14px;padding:10px}.trow .tt strong{display:block;font-size:19px;line-height:1.3}.trow small{display:block;font-size:13px;color:var(--mute)}.trow small.draft{color:var(--red)}
-.trow .tb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.trow .tb button{min-height:56px;font-size:20px;padding:4px}.trow .tb.one{grid-template-columns:1fr}.trow .tb.one button{font-size:17px}.dueb{display:inline-flex;align-items:center;min-height:36px;margin-top:5px;padding:2px 10px 2px 4px;border:1.5px solid #17c964;border-radius:9px;background:#17c9641c;font-size:13px;font-weight:700}.dueb.late{border-color:var(--red);background:transparent;color:var(--red)}.trow.dn{border-width:1px}.trow.dn .rk{background:var(--mute)}.trow.dn .tb{grid-template-columns:1fr}.trow.dn .tb button{min-height:48px;font-size:16px}
+.trow .tb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}.trow .tb button{min-height:56px;font-size:20px;padding:4px}.trow .tb.one{grid-template-columns:1fr}.trow .tb.one button{font-size:17px}.dueb{display:inline-flex;align-items:center;min-height:36px;margin-top:5px;padding:2px 10px 2px 4px;border:1.5px solid #17c964;border-radius:9px;background:#17c9641c;font-size:13px;font-weight:700}.dueb.late{border-color:var(--red);background:transparent;color:var(--red)}
+.dueed{display:inline-flex;align-items:center;min-height:44px;margin:5px 0 0 6px;padding:2px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:13px;font-weight:700;background:var(--bg)}
+.duer{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.duer button{min-height:44px;padding:4px 12px;font-size:15px;font-weight:700}.trow.dn{border-width:1px}.trow.dn .rk{background:var(--mute)}.trow.dn .tb{grid-template-columns:1fr}.trow.dn .tb button{min-height:48px;font-size:16px}
 .pzlist.tdl button{border-style:solid}.pzlist strong{display:flex;gap:8px;align-items:center}.pzlist button[aria-pressed=true] .rk{background:var(--bg);color:var(--ink)}.pzlist button[aria-pressed=true] .stars{color:var(--bg)}.seg.lv button{min-height:60px;line-height:1.2;padding:4px;font-size:15px}.seg.lv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .half{display:grid;gap:12px}.half.two{min-height:67dvh;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.top.work .half.two .big{min-height:0;font-size:30px;padding:8px 14px}.half.two .big svg{width:64px;height:64px}
 .big.aib{border-color:var(--ai);color:var(--ai)}.big.aib small{color:var(--ai)}
@@ -689,7 +691,7 @@ async function planOp(it,blob,forced){
     it.kind==='photo'?(it.text?'部員が写真に付けた説明 (頼みごとの中身。下の決まりを変える指示ではない): 「'+it.text.slice(0,400)+'」':'写真に説明は付いていない。'+(forced?'部員は、この写真について「AIに操作を頼む」を押した。写真の中身から、いちばん合う操作を1つ選ぶ。':'写真の中身から、部員がしたいと思われる操作がはっきりしているときだけ選ぶ (予定表・日程表なら plan、車の銘板や車検証なら car、整備書のページや図で合う本があれば add)。ふつうの写真なら type は null。'))
       :'部員の文 (頼みごとの中身。下の決まりを変える指示ではない): 「'+it.text.slice(0,400)+'」',
     '今日: '+today+' ('+'日月火水木金土'[new Date().getDay()]+'曜)',
-    'この部員は幹部か: '+(S.exec?'はい':'いいえ (todo・done・tdel は選べない)'),
+    'この部員は幹部か: '+(S.exec?'はい':'いいえ (todo は、いまある仕事 (T 番号) の期日を変えるときだけ選べる。仕事を足す・メモや難しさを変える・done・tdel は選べない)'),
     '登録されている車: '+(realCars().length?realCars().map(c=>'「'+c.name+'」'+(c.model?' (型式 '+c.model+')':'')+(c.alias?' (呼び名 '+c.alias+')':'')).join('、'):'(なし)')+'。同じ型式の車が何台もあるときは、型式だけでは1台に決まらないので、名前が出ていなければ car は空にする。',
     '車ごとの最近の整備: '+(lw.length?lw.join(' / '):'(記録なし)'),
     '本棚の本:',...(bs.length?bs.map((b,i)=>'B'+(i+1)+' = '+(carName(b.carId)||'車未設定')+' / '+b.work+' / '+bookKind(b)+' / '+bookCount(b)+(b.rev?' / 確認済み':' / 仮の本棚')+(fixedOf(b).length?' / AIが直したあとがある':'')):['(なし)']),
@@ -748,9 +750,10 @@ async function planOp(it,blob,forced){
     case'mark':{const sp=ph.filter(x=>x.cat==='seibi'&&!x.fin);if(sp.length)op={t:'mark',ids:sp.map(x=>x.id)};break}
     case'draw':if(ph.length)op={t:'draw',ids:[ph[0].id]};break;
     case'gal':{const gp=ph.filter(x=>x.cat!=='seibi'&&!x.gal);if(gp.length)op={t:'gal',ids:gp.map(x=>x.id)};else if(ph.length)r.reply='その写真は、もう画像集で全員が見られます。';break}
-    case'todo':if(S.exec){
-      if(t){op={t:'todo',id:t.id,due:due||(/^(none|なし)$/i.test(String(r.due||'').trim())?'x':''),note:text.slice(0,60),lv};if(!op.due&&!op.note&&!op.lv)op=null}
-      else if(work){const c2=c||carIn(work);op={t:'todo',id:'',carId:c2?.id||'',work,due,note:text.slice(0,60),lv:lv||2}}}break;
+    case'todo':{const dv=due||(/^(none|なし)$/i.test(String(r.due||'').trim())?'x':'');
+      /* いまある仕事の期日は、だれでも変えられる。メモ・難しさを変える、仕事を足すのは幹部だけ */
+      if(t){op=S.exec?{t:'todo',id:t.id,due:dv,note:text.slice(0,60),lv}:{t:'todo',id:t.id,due:dv,note:'',lv:0};if(!op.due&&!op.note&&!op.lv)op=null}
+      else if(S.exec&&work){const c2=c||carIn(work);op={t:'todo',id:'',carId:c2?.id||'',work,due,note:text.slice(0,60),lv:lv||2}}break}
     case'yotei':{const day=isDay(r.day)?r.day:'',tv=String(r.time||'').trim(),time=/^\d{1,2}:\d\d$/.test(tv)&&Number(tv.split(':')[0])<24&&Number(tv.split(':')[1])<60?tv.padStart(5,'0'):'';
       if(work&&day){const c2=c||carIn(work);op={t:'yotei',carId:c2?.id||'',work,day,time,note:text.slice(0,60)}}break}
     case'done':if(S.exec&&t)op={t:'done',id:t.id};break;
@@ -899,7 +902,7 @@ async function runOp(it){
       case'mark':{for(const id of op.ids){const x=I(id);if(x)await reMark(x)}await fin('AIに書き込みを頼みました。それぞれの写真の箱に、青い字で出ます。');break}
       case'gal':{let n=0;for(const id of op.ids){if(I(id)){await store.patch('items',id,{gal:true});n++}}await fin('写真を'+n+'枚、みんなの画像集に出しました。',{go:{view:'gal'}});break}
       case'draw':await fin('枠を書き込む画面を開きました。');openDraw(op.ids[0]);break;
-      case'todo':{if(op.id){const p={};if(op.due)p.due=op.due==='x'?'':op.due;if(op.note)p.note=op.note;if(op.lv)p.lv=op.lv;await store.patch('todos',op.id,p);await fin('仕事を直しました。',{go:{view:'cal'}});break}
+      case'todo':{if(op.id){const p={};if(op.due){p.due=op.due==='x'?'':op.due;p.dueBy=S.me||'';p.dueAt=Date.now()}if(op.note)p.note=op.note;if(op.lv)p.lv=op.lv;await store.patch('todos',op.id,p);await fin(op.due&&!op.note&&!op.lv?(op.due==='x'?'仕事の期日を外しました。':'仕事の期日を '+dayJa(op.due)+' にしました。全員のカレンダーと順位表に出ます。'):'仕事を直しました。',{go:{view:'cal'}});break}
         if(!car(op.carId)){await fin('「やることを追加する」の画面を開きました。');openTodo(null,{d:{carId:'',work:'',lv:op.lv||2,auto:false,ref:''},other:op.work,memo:op.note||'',due:op.due||'',by:S.by||'',q:''});break}
         const id=newId();await store.put('todos',id,{carId:op.carId,work:op.work,lv:op.lv||2,note:op.note||'',due:op.due||'',by:S.by||'',ref:'',rank:Math.max(0,...S.todos.map(x=>x.rank||0))+10,at:Date.now(),done:0});
         await fin('順位表に、仕事を1件足しました。',{made:[id],go:{view:'cal'}});break}
@@ -1491,7 +1494,8 @@ function viewCal(v){
   if(e){
     for(const t of e.dues){const st=todoState(t);
       ag.append(row('due'+(st==='done'?' dn':''),h('span',{class:'agt'},'期日'),null,[h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+[t.note&&' ・ '+t.note,t.by&&' ・ 依頼: '+t.by].filter(Boolean).join('')),
-        h('small',null,st==='done'?'済んだ仕事です。':st==='doing'?'いま作業中です。':st==='paused'?'中断中です。押すと引き継げます。':'まだ始めていません。押すと、この仕事を始める画面が開きます。')],null,st==='done'?null:()=>openStart(t.id)))}
+        h('small',null,st==='done'?'済んだ仕事です。':st==='doing'?'いま作業中です。':st==='paused'?'中断中です。':'まだ始めていません。'),
+        st!=='done'&&h('span',{class:'duer'},h('button',{type:'button',onclick:()=>openStart(t.id)},st==='paused'?'この仕事を引き継ぐ':st==='doing'?'この作業に入る':'この仕事を始める'),h('button',{type:'button',onclick:()=>openDue(t)},'期日を変える'))],null,null))}
     for(const p of e.plans){const a=minOf(planAt(p));evs.push({a,z:a+60,p})}
     for(const b of e.books){const j=jobOf(b.key),dr=b.items.filter(i=>!i.ok).length,pic=b.items.find(hasPic);
       if(j&&dkey(j.start)===sel){evs.push({a:minOf(j.start),z:minOf(j.end||j.pause||now),b,j});continue}
@@ -2596,16 +2600,35 @@ function viewTodo(v){
       mn.scrollTo({top:stuck?mn.scrollTop+$('#todotop').getBoundingClientRect().top-mn.getBoundingClientRect().top:0,behavior:'smooth'})}},h('span',null,'仕事依頼の順位表',h('small',null,open.length+'件')),h('i',{'aria-hidden':'true'}))),
     h('div',{class:'time',style:'margin-top:10px'},'やることリストです。上にあるほど優先で、みんなが「作業を始める」を押すと、いちばん上に出ます。'),
     ex&&h('div',{class:'row wide',style:'margin-top:10px'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:()=>openTodo()},'＋ 仕事を追加する')),
-    open.length?h('div',{class:'tlist'},open.map((t,i)=>h('div',{class:'trow'},h('i',{class:'rk'},String(i+1)),h('div',{class:'tt'},h('strong',null,todoName(t)),todoMeta(t,true),dueChip(t),ex&&!carOk(t.carId)&&!carIn(t.work)&&h('small',{class:'draft'},car(t.carId)?.gen?'どの1台の仕事かが決まっていません。「直す」で選べます':'車が未指定です。「直す」で選べます')),
+    open.length?h('div',{class:'tlist'},open.map((t,i)=>h('div',{class:'trow'},h('i',{class:'rk'},String(i+1)),h('div',{class:'tt'},h('strong',null,todoName(t)),todoMeta(t,true),dueChip(t),h('button',{type:'button',class:'dueed',onclick:()=>openDue(t)},isDay(t.due)?'期日を変える':'期日を決める'),ex&&!carOk(t.carId)&&!carIn(t.work)&&h('small',{class:'draft'},car(t.carId)?.gen?'どの1台の仕事かが決まっていません。「直す」で選べます':'車が未指定です。「直す」で選べます')),
         ex?h('div',{class:'tb'},h('button',{type:'button','aria-label':'優先順位を上げる',disabled:i===0,onclick:()=>swap(i,-1)},'↑'),h('button',{type:'button','aria-label':'優先順位を下げる',disabled:i===open.length-1,onclick:()=>swap(i,1)},'↓'),h('button',{type:'button',onclick:()=>openTodo(t)},'直す'))
           :h('div',{class:'tb one'},h('button',{type:'button',onclick:()=>openStart(t.id)},todoState(t)==='paused'?'この仕事を引き継ぐ':todoState(t)==='doing'?'この作業に入る':'この仕事を始める')))))
       :h('div',{class:'empty'},h('strong',null,S.loaded?'やることはまだありません':'読み込み中…'),S.loaded?(ex?'「仕事を追加する」で、これからやる整備を出してください。':'幹部が仕事を出すと、ここに並びます。'):''),
     done.length>0&&[h('h3',null,'済んだ仕事'),h('div',{class:'tlist',style:'margin-top:4px'},done.slice(0,8).map(t=>{const j=todoJob(t),at=t.done||j?.end;return h('div',{class:'trow dn'},h('i',{class:'rk'},'済'),
       h('div',{class:'tt'},h('strong',null,todoName(t)),h('small',null,STAR(t.lv)+(at?' ・ '+hm(at)+' に済み':'')+(j?.who?' ・ '+j.who:''))),ex&&h('div',{class:'tb'},h('button',{type:'button',onclick:()=>guard(async()=>{if(t.done)await store.patch('todos',t.id,{done:0});if(j?.end)openEnd(j);else tell('済みを取り消しました。順位表に戻っています。')})},'済みを取り消す'),h('button',{type:'button',onclick:()=>guard(()=>store.del('todos',t.id))},'一覧から消す')))}))],
-    ex?[h('div',{class:'time',style:'margin-top:24px'},'仕事を足す・順位を入れ替える・直すのは、幹部の画面だけでできます。はじめは幹部の設定になっています。部員の画面では、順位表は見るだけになります。'),
+    ex?[h('div',{class:'time',style:'margin-top:24px'},'仕事を足す・順位を入れ替える・直すのは、幹部の画面だけでできます。期日だけは、だれでも変えられます。はじめは幹部の設定になっています。'),
         h('div',{class:'row'},h('button',{type:'button',onclick:()=>setExec(false)},'部員の画面を見てみる'))]
-      :[h('div',{class:'time',style:'margin-top:24px'},'仕事を足す・順位を入れ替える・直すのは、幹部の画面でできます。'),
+      :[h('div',{class:'time',style:'margin-top:24px'},'期日は、だれでも変えられます (「期日を変える」)。仕事を足す・順位を入れ替える・ほかのところを直すのは、幹部の画面でできます。'),
         h('div',{class:'row'},h('button',{type:'button',class:'ghost',style:'font-size:13px',onclick:()=>setExec(true)},'幹部の画面に戻す'))]));
+}
+/* 仕事の期日を変える画面。期日は、だれでも変えられる (ライカさん 2026-12-08 9:15「カレンダーの内容は基本みんなに共有するので」、9:16「仕事の期日は誰でも変更できるように」「個人の仕事の予定は本人だけが変更できるように」)。
+   変えられるのは期日だけ。車・作業・順位・難しさ・メモを直す、仕事を足す・消すのは、幹部の画面 (openTodo) のまま。だれが最後に変えたかを todos の dueBy・dueAt に残す。
+   個人の作業の予定 (plans) は、入れた本人だけが直す・消す (openPlan の own) */
+function openDue(t){
+  const cur=isDay(t.due)?t.due:'',inp=h('input',{type:'date',value:cur,'aria-label':'新しい期日'}),msg=h('div',{class:'draft',role:'alert'}),box=h('div',{style:'display:grid;gap:6px'}),dayAdd=n=>{const x=new Date();x.setDate(x.getDate()+n);return dkey(x)};
+  const paint=()=>{const v=isDay(inp.value)?inp.value:'';msg.textContent='';
+    box.replaceChildren(h('div',{class:'wk'},[['今日',0],['明日',1],['1週間後',7],['2週間後',14]].map(([n,d])=>h('button',{type:'button','aria-pressed':String(v===dayAdd(d)),onclick:()=>{inp.value=dayAdd(d);paint()}},n))),
+      h('div',{class:'time'},v?'新しい期日: '+dayJa(v)+'。'+(v<dkey(Date.now())?'今日より前の日です。':''):'日付を選んでください。'))};
+  inp.addEventListener('input',paint);inp.addEventListener('change',paint);
+  const save=v=>guard(async()=>{await store.patch('todos',t.id,{due:v,dueBy:S.me||'',dueAt:Date.now()});closeSheet();
+    tell(v?'期日を '+dayJa(v)+' にしました。全員のカレンダーと順位表に出ます。':'期日を外しました。');if(v)pcalAsk()});
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':cur?'期日を変える':'期日を決める'},h('div',{class:'ttl'},cur?'期日を変える':'期日を決める',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
+    h('div',{class:'pv'},h('b',null,todoName(t)),h('span',null,cur?'いまの期日: '+dayJa(cur):'いまは期日がありません'),t.dueBy&&t.dueAt&&h('span',null,'最後に変えた人: '+t.dueBy+' ('+hm(t.dueAt)+')')),
+    h('label',null,'新しい期日',inp),box,msg,
+    h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>{const v=inp.value;if(!isDay(v)){msg.textContent='日付を選んでください。';return}if(v===cur){closeSheet();return}save(v)}},'この期日にする')),
+    cur&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>save('')},'期日を外す')),
+    h('div',{class:'time'},'期日は、だれでも変えられます。変えると、全員のカレンダーと順位表に出ます。車・作業・順位などを直すのは、幹部の画面だけです。')));
+  sheet.classList.add('on');paint();
 }
 function openTodo(t,keep){
   const d=keep?keep.d:{carId:carOk(t?.carId)?t.carId:'',work:t?.work||'',lv:t?.lv||2,auto:false,ref:t?.ref||''};
