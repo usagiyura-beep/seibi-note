@@ -12,7 +12,7 @@ import REF from "../seed/ref.json";
 import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-10.29";
+const VERSION = "2026-12-10.30";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -55,6 +55,13 @@ export default {
         const id = decodeURIComponent(p.slice(11)), m = PHOTO_ID.exec(id);
         if (!m) return json({ error: "id" }, 400);
         return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/del?id=" + id, { method: "POST" }));
+      }
+      /* データの引っ越し用 (tools/import-data.mjs): 前のサイトと同じ id のまま写真を入れる (記録の中の写真の id を書きかえずにすむ)。
+         同じ id の写真がもうあれば、上書きせずに飛ばす ({ skipped: true })。 */
+      if (p.startsWith("/api/photo/") && req.method === "PUT") {
+        const id = decodeURIComponent(p.slice(11)), m = PHOTO_ID.exec(id);
+        if (!m) return json({ error: "id" }, 400);
+        return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/put?keep=1&id=" + id, { method: "POST", headers: { "content-type": req.headers.get("content-type") || "image/jpeg" }, body: req.body }));
       }
       if (p === "/api/ai" && req.method === "POST") return ai(req, env, url, ctx);
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
@@ -257,9 +264,10 @@ export class Room extends DurableObject {
     if (p === "/photo/put") {
       const type = req.headers.get("content-type") || "";
       if (!/^image\/(jpeg|png|webp)$/.test(type)) return json({ error: "type" }, 415);
+      const id = url.searchParams.get("id");
+      if (url.searchParams.get("keep") === "1" && this.sql.exec("SELECT 1 AS x FROM photos WHERE id = ?", id).toArray().length) return json({ id, skipped: true });
       const buf = await req.arrayBuffer();
       if (!buf.byteLength || buf.byteLength > MAX_PHOTO) return json({ error: "size" }, 413);
-      const id = url.searchParams.get("id");
       this.sql.exec("INSERT OR REPLACE INTO photos(id,type,body,at) VALUES(?,?,?,?)", id, type, buf, Date.now());
       return json({ id });
     }
