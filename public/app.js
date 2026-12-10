@@ -150,6 +150,7 @@ function gate(info, why) {
       LS.set("seibi-acct", JSON.stringify(acct)); LS.set("seibi-key", key);
       LS.set("seibi-me", nm); LS.set("seibi-by", nm);
       if (!LS.get("seibi-howto")) LS.set("seibi-howto", "show");   // はじめて名前を決めた端末には、このあと「ホーム画面への入れ方」を出す
+      if (!known) LS.set("seibi-tour", "show");                       // まだ登録のない名前 (はじめて使う人) には、その前に機能の説明のスライドを出す
       location.reload();
     } catch (err) {
       go.disabled = false;
@@ -289,12 +290,70 @@ function howto(first) {
   document.addEventListener("seibi-install", paint);
   paint(); document.body.append(box);
 }
-signed.then(() => {
-  if (LS.get("seibi-howto") !== "show") return;
-  if (standalone) { LS.set("seibi-howto", "done"); return; }
+/* ---------- 機能の説明のスライド ----------
+   ライカさん 2026-12-10 13:43「アプリを始めて開いたら名前の記入の次に今のデモ機の機能説明スライドを見せるようにして」。
+   スライドは「要件定義書と説明スライドを作る」スレッドが作った縦長 (9:16、1080×1920) の画像で、public/tour/ に 01.jpg〜 と list.json (pages の file・title・alt) を置く。
+   作り直したら、/mnt/project-files/slides/now-phone/ から public/tour/ へ写して公開し直す。
+   はじめて名前を決めた人 (まだ登録のない名前) にだけ、名前の次に1回出す。そのあと「ホーム画面への入れ方」。あとからは「このアプリ」の「機能の説明を見る」から。
+   次へ・前へは大きいボタン (手袋でも押せる高さ)。左右になぞっても進む・戻る */
+const TOUR_CSS = `#seibi-tour{position:fixed;inset:0;z-index:1002;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(8px,env(safe-area-inset-top)) max(3vw,10px) 0}
+#seibi-tour .tr-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:2px 0 8px}
+#seibi-tour .tr-top b{font-size:16px;line-height:1.35;font-weight:900;overflow-wrap:anywhere}
+#seibi-tour .tr-n{font-size:14px;font-weight:700;color:var(--mute);white-space:nowrap}
+#seibi-tour .tr-skip{min-height:48px;font-size:15px;padding:0 14px;white-space:nowrap}
+#seibi-tour .tr-main{position:relative;min-height:0}
+#seibi-tour .tr-img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 2px 14px #0003;background:#fff;touch-action:pan-y pinch-zoom}
+#seibi-tour .tr-say{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mute);text-align:center;padding:0 16px}
+#seibi-tour .tr-foot{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding:10px 0 max(12px,env(safe-area-inset-bottom))}
+#seibi-tour .tr-foot button{min-height:64px;font-size:19px;font-weight:900;border-radius:16px}
+#seibi-tour .tr-note{grid-column:1/-1;font-size:12px;color:var(--mute);line-height:1.5;text-align:center}
+#seibi-tour [hidden]{display:none!important}
+@media (max-height:600px){#seibi-tour .tr-foot button{min-height:54px;font-size:17px}#seibi-tour .tr-note{display:none}}`;
+function tour(first) {
+  return new Promise(done => {
+    if (document.getElementById("seibi-tour")) { done(); return; }
+    if (!document.getElementById("seibi-tour-css")) document.head.append(el("style", { id: "seibi-tour-css" }, TOUR_CSS));
+    let pages = [], i = 0, sx = 0, sy = 0;
+    const img = el("img", { class: "tr-img", alt: "", decoding: "async", hidden: true }), say = el("div", { class: "tr-say", role: "status" }, "読み込んでいます…");
+    const cnt = el("span", { class: "tr-n", "aria-live": "polite" });
+    const prev = el("button", { type: "button", disabled: true, onclick: () => go(i - 1) }, "← 前へ");
+    const next = el("button", { type: "button", class: "pri", disabled: true, onclick: () => (i < pages.length - 1 ? go(i + 1) : close()) }, "次へ →");
+    const close = () => { if (first) LS.set("seibi-tour", "done"); removeEventListener("keydown", key); box.remove(); done(); };
+    const key = e => { if (e.key === "ArrowRight") go(i + 1); else if (e.key === "ArrowLeft") go(i - 1); else if (e.key === "Escape") close(); };
+    const pre = new Set(), load = k => { const p = pages[k]; if (!p || pre.has(k)) return; pre.add(k); const im = new Image(); im.decoding = "async"; im.src = "/tour/" + p.file; };
+    function go(k) {
+      if (!pages.length) return;
+      i = Math.max(0, Math.min(pages.length - 1, k));
+      const p = pages[i];
+      img.hidden = false; say.hidden = true;
+      img.src = "/tour/" + p.file; img.alt = String(p.alt || p.title || "").slice(0, 600);
+      cnt.textContent = (i + 1) + " / " + pages.length;
+      prev.disabled = i === 0; next.disabled = false;
+      next.textContent = i < pages.length - 1 ? "次へ →" : first ? "使い始める" : "閉じる";
+      load(i + 1); load(i + 2);
+    }
+    img.addEventListener("error", () => { say.hidden = false; say.textContent = "画像を読み込めませんでした。電波のよい場所で、もう一度開いてください。"; });
+    img.addEventListener("touchstart", e => { if (e.touches.length !== 1) { sx = NaN; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    img.addEventListener("touchend", e => { const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(i + (dx < 0 ? 1 : -1)); }, { passive: true });
+    const box = el("div", { id: "seibi-tour", role: "dialog", "aria-label": "整備ノートの機能の説明" },
+      el("div", { class: "tr-top" }, el("b", null, first ? (acct?.name ? acct.name + " さん、" : "") + "まず使い方を見てください" : "機能の説明"), cnt,
+        el("button", { type: "button", class: "ghost tr-skip", onclick: close }, first ? "とばす" : "閉じる")),
+      el("div", { class: "tr-main" }, img, say),
+      el("div", { class: "tr-foot" }, prev, next, first ? el("div", { class: "tr-note" }, "この説明は、「本棚」の「その他」の中の「このアプリ」から、いつでも見られます。") : null));
+    document.body.append(box); addEventListener("keydown", key);
+    fetch("/tour/list.json", { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => {
+      pages = (Array.isArray(j?.pages) ? j.pages : []).filter(p => /^[\w-]+\.(jpe?g|png|webp)$/i.test(String(p?.file || ""))).slice(0, 40);
+      if (pages.length) go(0);
+      else { say.textContent = "説明を読み込めませんでした。電波のよい場所で、「このアプリ」から開き直してください。"; next.disabled = false; next.textContent = first ? "使い始める" : "閉じる"; }
+    });
+  });
+}
+signed.then(async () => {
+  if (LS.get("seibi-howto") === "show" && standalone) LS.set("seibi-howto", "done");
   if (wantShoot) return;   // すぐ撮る入口から開いたときは、じゃましない (次に開いたときに出す)
-  const go = () => howto(true);
-  if (document.body) go(); else addEventListener("DOMContentLoaded", go);
+  if (!document.body) await new Promise(ok => addEventListener("DOMContentLoaded", ok));
+  if (LS.get("seibi-tour") === "show") await tour(true);   // 名前の次に、機能の説明のスライド
+  if (LS.get("seibi-howto") === "show") howto(true);         // そのあと、ホーム画面への入れ方
 });
 
 /* ---------- 新しい版が出たら知らせる ----------
@@ -474,7 +533,7 @@ function panel() {
     box.replaceChildren(...[
       el("div", null, el("b", null, "この端末で使っている人: "), acct?.name || "", " ", el("button", { type: "button", class: "ghost", style: "min-height:44px;font-size:14px", onclick: () => { LS.del("seibi-acct"); location.reload(); } }, "名前を変える")),
       peopleRow(),
-      el("div", { class: "row" }, el("button", { type: "button", onclick: () => howto(false) }, "ホーム画面への入れ方を見る")),
+      el("div", { class: "row" }, el("button", { type: "button", onclick: () => tour(false) }, "機能の説明を見る (スライド)"), el("button", { type: "button", onclick: () => howto(false) }, "ホーム画面への入れ方を見る")),
       el("div", { class: "time" }, say),
       st === "off" && el("div", { class: "row wide" }, el("button", { type: "button", class: "pri", style: "min-height:68px;font-size:20px", onclick: act(async () => { const r = await pushOn(); if (r === "denied") note.textContent = "通知が許可されませんでした。"; }) }, "通知を受け取る")),
       st === "on" && el("div", { style: "display:grid;gap:6px" }, KINDS.map(([k, t]) => { const off = mute().includes(k); return el("button", { type: "button", "aria-pressed": String(!off), style: "min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-size:15px;font-weight:700;padding:6px 14px" + (off ? ";color:var(--mute)" : ";border-color:var(--ink)"), onclick: act(() => setMute(k, !off)) }, el("span", null, t), el("b", { style: "flex:none" }, off ? "オフ" : "オン")); })),
