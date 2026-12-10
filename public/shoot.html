@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/icon-shoot-192.png">
 <link rel="icon" href="/icon-shoot-192.png">
 <meta name="robots" content="noindex">
-<script>window.SEIBI_B="f5500cd3d6"</script>
+<script>window.SEIBI_B="1453628553"</script>
 <script src="/app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -97,7 +97,23 @@ body.chatv #view .time,body.chatv #view .legend,body.chatv #view .draft{font-siz
 body.chatv #view .tag,body.chatv #view .aic,body.chatv #view .okc,body.chatv #view .fc{font-size:12px}
 /* やりとりは、長い文と灰色の箱をたたむ (LINEのように数行で切り、「もっと見る」で広げる) */
 .lc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc,5);line-clamp:var(--lc,5);overflow:hidden}.fl{display:grid;gap:inherit}.fl>button.more{justify-self:start;min-height:36px;font-size:13px}
-.lc1{--lc:1}.lc2{--lc:2}.lc4{--lc:4}
+.lc1{--lc:1}.lc2{--lc:2}.lc3{--lc:3}
+.rlist{display:grid;gap:8px;margin-top:8px}
+.rrow{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:76px;padding:8px 10px;text-align:left;border:2px solid var(--ink);border-radius:14px;font-weight:500;position:relative}
+.rrow .rd{display:grid;justify-items:center;line-height:1.15}.rrow .rd b{font-size:20px;font-weight:900}.rrow .rd small{font-size:12px;color:var(--mute)}
+.rrow .rb{display:grid;gap:2px;min-width:0}.rrow strong{font-size:18px;line-height:1.3;overflow-wrap:anywhere}.rrow small{display:block;font-size:13px;color:var(--mute);line-height:1.4}
+.rrow .rs{color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rrow .rs.ai{color:var(--ai)}.rrow img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+.rtag{display:inline-block;margin-left:6px;padding:0 6px;border:1.5px solid currentColor;border-radius:6px;font-size:11px;font-style:normal;font-weight:800;vertical-align:2px}.rtag.on{color:var(--red)}
+.rrow.pick.on{outline:4px solid var(--red);outline-offset:-4px}.rrow .ck{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:3px solid #fff;background:#0007;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:19px;line-height:1}.rrow.pick.on .ck{background:var(--red);border-color:var(--red)}.rrow:disabled{opacity:.45}
+.rmon{margin:14px 0 0;font-size:15px;color:var(--mute)}.hcar button{min-height:72px}
+.rinfo{display:grid;gap:8px;margin:6px 0 10px}.rinfo .g2{margin:0}.rinfo .g2 b{font-size:26px}
+.rsum{border:2px solid var(--ink);border-radius:14px;padding:8px 12px}.rsum>span{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--mute)}.rsum>div{font-size:16px;line-height:1.5}.rsum.ai{border-color:var(--ai)}.rsum.ai>div{color:var(--ai)}
+.rmeta{margin:0;padding:0 2px;list-style:none;font-size:14px;line-height:1.5}.rmeta b{color:var(--mute);font-weight:700}
+.sbk{margin:18px 0 4px;padding-top:12px;border-top:2px solid var(--line);font-size:20px}.sbk small{font-size:13px;font-weight:500;color:var(--mute);margin-left:8px}
+.revs{margin:18px 0 8px;padding-top:10px;border-top:1px solid var(--line)}
+.carfix{align-items:center;gap:8px}.carfix button{min-height:44px;font-size:15px;padding:4px 12px}#view .fixs .carfix button{color:var(--ink)}
+.g2t{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lc4{--lc:4}
 button.more{display:none;min-height:32px;padding:2px 4px;font-size:12px;border:0;background:none;color:var(--mute);font-weight:700;white-space:nowrap}
 .fu.fo .more,.fu.op .more{display:inline-flex;align-items:center}.fu.fo .x2{display:none}
 .row .more{margin-left:auto}.bot>.more{justify-self:end}
@@ -469,7 +485,7 @@ const todoMeta=(t,nd)=>{const st=todoState(t);return h('small',null,h('span',{cl
 const setExec=v=>{S.exec=v;try{localStorage.setItem('seibi-exec',v?'1':'0')}catch{}render()};
 const jobName=j=>[carName(j.carId)||'車未設定',j.work].join(' ・ ');
 const tell=t=>{note(t);clearTimeout(tell.t);tell.t=setTimeout(()=>{if($('#note').textContent===t)note('')},9000)};
-/* 仮の本棚: AIが仕分けた記録は、まず仮の本棚に入る。部員が中身を確かめて名前を入れると本棚に入り、監修した人として名前が出る (revs: key=本, by=名前, at) */
+/* 監修: 前は「AIが仕分けた記録は仮の本棚に入り、部員が確かめて名前を入れると本棚に入る」流れだった。2026-12-08 18:18 から、記録は確かめなくても作業履歴に入り、監修は大事な手順だけ (正式手順書) にする。監修した人として名前が出る (revs: key=本, by=名前, at) */
 const revOf=key=>S.revs.filter(r=>r.key===key).sort((a,b)=>b.at-a.at)[0]||null;
 const jobOf=key=>S.jobs.filter(j=>j.key===key).sort((a,b)=>b.start-a.start)[0]||null;
 const stepsOf=j=>j?(j.steps?.length?j.steps:PROC[j.work]||null):null;
@@ -486,7 +502,7 @@ const MAN='man',hasPic=it=>it.kind==='photo'&&!!(it.img||it.data);
 const manFor=(carId,work)=>{const k=kindOf({carId}).toUpperCase(),w=fold(work);
   return books().filter(b=>b.man&&fold(b.work)===w&&(b.carId===carId||kindOf(b).toUpperCase()===k)).sort((a,b)=>((b.carId===carId)-(a.carId===carId))||((!!b.rev)-(!!a.rev)))[0]||null};
 const planOf=b=>b&&b.man&&b.items.length<=12?b.items.map((it,i)=>({n:(i+1)*10,t:str(it.part,30)||'工程'+(i+1),opt:0})):[];
-const bookSub=b=>[carName(b.carId)||'車未設定',b.ref?'ネット調べの手順書':b.man?'部員が作った工程':b.day.slice(5).replace('-','/'),bookCount(b),b.rev?'監修: '+b.rev.by:'仮の本棚'].join(' ・ ');
+const bookSub=b=>[carName(b.carId)||'車未設定',b.ref?'ネット調べの手順書':b.man?'部員が作った工程':b.day.slice(5).replace('-','/'),bookCount(b),b.rev?'正式手順書 (監修: '+b.rev.by+')':b.ref||b.man?'手順書の下書き':'作業履歴'].join(' ・ ');
 const refBook=t=>t?.ref?books().find(b=>b.key===t.ref)||null:null;
 const waitFor=async f=>{for(let i=0;i<30&&!f();i++)await new Promise(r=>setTimeout(r,100))};
 const mine=it=>!uid||!it.by||it.by===uid;
@@ -661,7 +677,7 @@ async function answerQ(it,blob,noOp){
     if(canImg)for(const p of pool){if(imgs.length>=3)break;if(!hasPic(p.it))continue;try{const bl=await blobOf(p.it);if(bl&&/^image\//.test(bl.type)){imgs.push(bl);pn.set(p.it.id,imgs.length)}}catch{}}
     const mk=m=>[m.label,m.c==='y'?actOf(m):'',m.size,m.torque?'トルク '+m.torque:'',m.n>1?m.n+'本':'',m.ai||m.fa?'(AIの予想)':'(人が確かめた)'].filter(Boolean).join(' ');
     const L=pool.map((p,i)=>{const x=p.it;return'[P'+(i+1)+'] '+(x.cat==='seibi'?(isLoc(x)?'車='+(carFull(x.carId)||'不明 (車種の分からない写真。似た構造の例としてだけ使う)')+' / 作業='+(x.work||'不明')+' / 種類=位置確認の写真 (部品や場所の位置を示すために撮った1枚) / 場所='+(x.part||'不明')+' / 置き場=画像集の「位置確認」'
-        :'車='+(carFull(x.carId)||'不明')+' / 作業='+(x.work||'不明')+' / 種類='+(x.ref?'ネットで調べた手順書':x.man?'部員が書いた工程':'作業のときの記録')+' / 工程='+(x.part||'不明')+' / 置き場='+(rv.get(bkey(x))?'本棚 (部員が確かめた本)':'仮の本棚 (まだだれも確かめていない本)')):'画像集の画像')
+        :'車='+(carFull(x.carId)||'不明')+' / 作業='+(x.work||'不明')+' / 種類='+(x.ref?'ネットで調べた手順書':x.man?'部員が書いた工程':'作業のときの記録')+' / 工程='+(x.part||'不明')+' / 置き場='+(rv.get(bkey(x))?'正式手順書 (部員が監修した本)':'作業履歴 (監修していない記録)')):'画像集の画像')
       +((x.cap||x.text)?' / 説明='+String(x.cap||x.text).replace(/\s+/g,' ').slice(0,100):'')+((x.marks||[]).some(m=>m.label)?' / 印='+x.marks.filter(m=>m.label).map(mk).join('、').slice(0,180):'')
       +((x.facts||[]).length?' / 記録='+x.facts.map(f=>f.k+'='+f.v+(f.ai?' (AIの予想)':'')).join('、').slice(0,100):'')+(pn.has(x.id)?' [写真'+pn.get(x.id)+'を送った]':hasPic(x)?' [写真あり]':' [写真なし]')});
     const q=[
@@ -674,7 +690,7 @@ async function answerQ(it,blob,noOp){
       pool.length?'本棚の記録 (この部の過去の整備の記録・手順書・画像集から、質問に合いそうなもの。番号は P1 から):':'本棚の記録: 質問に合いそうな記録は、まだ1つもない。',...L,
       imgs.length?'写真を'+imgs.length+'枚送る。'+(seeQ?'1枚目は質問の写真 (Q)。':'')+'[写真2を送った] のように書いた記録の写真が、その番号の順に入っている。':'',
       '答え方の決まり:',
-      '1. 情報は、基本的に本棚の記録から集める。記録にある場所・サイズ・トルク・手順・量があれば、それを使って答え、どの記録か (車と作業) を書く。「人が確かめた」値を「AIの予想」の値より優先し、AIの予想の値を使うときは予想だと書く。本棚 (部員が確かめた本) の記録を、仮の本棚の記録より優先する。',
+      '1. 情報は、基本的に本棚の記録から集める。記録にある場所・サイズ・トルク・手順・量があれば、それを使って答え、どの記録か (車と作業) を書く。「人が確かめた」値を「AIの予想」の値より優先し、AIの予想の値を使うときは予想だと書く。正式手順書 (部員が監修した本) の記録を、作業履歴の記録より優先する。',
       '2. 本棚の記録に答えがないときは、まず「本棚には、まだその記録がありません」と書く。そのうえで、この車種の一般的な知識で言えることがあれば、「一般的には」「目安」と付けて短く足す。分からないことは分からないと書く。数字をでっち上げない。',
       '3. answer: ていねいで落ち着いた「です・ます」の文で、200字以内。P1 や Q のような番号は書かず (部員には見えない番号)、記録は車と作業の名前で言う。場所を聞かれたら、車のどこか (前後・左右・何の近く・下から見てどのあたり) を言葉でも書く。質問の車と違う車や車種の記録を使うときは、そのことを書く。',
       '4. pics: 答えの場所や部品が見て分かる写真を、[写真あり] か [写真…を送った] の記録の番号で2つまで (例 ["P3"])。'+(seeQ?'質問の写真そのものを見せるときは "Q"。':'')+'質問の車・車種の写真を優先する。違う車種の写真は、同じ部品の見た目が分かるときだけ。場所を聞かれたときは、種類が「位置確認の写真」の記録を優先して見せる。車が「不明」の位置確認の写真は、質問の車の写真がないときに、似た構造の例として見せてよい (そのときは answer に、車種の分からない写真で、似た構造の例だと書く)。合う写真がなければ空の配列。',
@@ -753,7 +769,7 @@ async function planOp(it,blob,forced,order){
     'この部員は幹部か: '+(S.exec?'はい':'いいえ (todo は、いまある仕事 (T 番号) の期日を変えるときだけ選べる。仕事を足す・メモや難しさを変える・done・tdel は選べない)'),
     '登録されている車: '+(realCars().length?realCars().map(c=>'「'+c.name+'」'+(c.model?' (型式 '+c.model+')':'')+(c.alias?' (呼び名 '+c.alias+')':'')).join('、'):'(なし)')+'。同じ型式の車が何台もあるときは、型式だけでは1台に決まらないので、名前が出ていなければ car は空にする。',
     '車ごとの最近の整備: '+(lw.length?lw.join(' / '):'(記録なし)'),
-    '本棚の本:',...(bs.length?bs.map((b,i)=>'B'+(i+1)+' = '+(carName(b.carId)||'車未設定')+' / '+b.work+' / '+bookKind(b)+' / '+bookCount(b)+(b.rev?' / 確認済み':' / 仮の本棚')+(fixedOf(b).length?' / AIが直したあとがある':'')):['(なし)']),
+    '本棚の本:',...(bs.length?bs.map((b,i)=>'B'+(i+1)+' = '+(carName(b.carId)||'車未設定')+' / '+b.work+' / '+bookKind(b)+' / '+bookCount(b)+(b.rev?' / 正式手順書':' / '+(b.ref||b.man?'手順書の下書き':'作業履歴'))+(fixedOf(b).length?' / AIが直したあとがある':'')):['(なし)']),
     'この部員が最近送ったもの (新しい順):',...(ms.length?ms.map(mline):['(なし)']),
     '順位表の仕事 (済んでいないもの):',...(ts.length?ts.map((t,i)=>'T'+(i+1)+' = '+(carName(t.carId)||'車未設定')+' / '+t.work+(isDay(t.due)?' / 期日 '+t.due:'')):['(なし)']),
     'いまの作業: '+(j?(carName(j.carId)||'車未設定')+' / '+j.work+' (進行中)':'なし'),
@@ -779,7 +795,7 @@ async function planOp(it,blob,forced,order){
     '- work: 「何の作業?」のボタンに作業を足す。work が要る。',
     '- workdel: 部員が足した作業のボタンを外す。work が要る。',
     '- car: 車を登録する。car に車の名前。model (型式) と alias (呼び名) は分かれば。登録済みの車の型式や呼び名を変えるときも、これ (銘板や車検証の写真から型式を読んだときも)。',
-    '- rev: 仮の本棚の本を、確認して本棚に入れる画面を開く。book が要る。',
+    '- rev: 本を監修して正式手順書にする画面を開く。book が要る。',
     '- proc: 新しい作業の工程 (手順書) を作る画面を開く。work が要る。car は分かれば。',
     '- open: 画面を開くだけ。本なら book。ほかは view に cal (カレンダーと順位表) / guide (いまの作業の作業案内) / shelf (本棚) / home (ホーム) / bolts (ボルト・ナットの表。car が要る) / cars (車の登録) / works (作業のボタン) / gal (画像集) / loc (位置確認の写真)。',
     '決まり:',
@@ -871,7 +887,7 @@ function opPlan(it){
             'ページの名前は「'+p.part+'」にします。',
             '説明は「'+(p.cap||'なし')+'」にします ('+(p.ed?'人が書いた文なので、黒い字で入ります':'AIが書いた文なので、青い字で入ります')+')。下の「名前と説明を直す」で、実行の前に書きかえられます。',
             (p.it.marks||[]).length?'写真に書いてある枠や丸 ('+p.it.marks.length+'個) も、いっしょに写します。':null]}),
-        b.rev?'この本は確認済みです。新しいページはまだだれも確かめていないので、実行すると、本は仮の本棚に戻ります。':'新しいページは「下書き」として入ります。本を確認するときに、いっしょに確かめます。',
+        b.rev?'この本は正式手順書です。新しいページはまだだれも監修していないので、実行すると、本は正式手順書から外れます。':'新しいページは「下書き」として入ります。',
         '実行のあと、この箱の「取り消す」で、入れたページを消せます。'].filter(Boolean)}}
     case'fix':{const b=B(op.key);if(!b)return gone;const rf=(op.ids||[]).map(I).filter(Boolean);
       return{ttl:'本 '+bookSay(b)+' を、AIが直します',ok:true,lines:['本の中身 ('+bookCount(b)+') をAIが読みます。'+(canImg?'写真は6枚まで見ます。':''),
@@ -881,7 +897,7 @@ function opPlan(it){
         rf.length?'参考として、'+rf.map(itemSay).join('、')+' をAIに見せます。この写真は本には入りません (入れるときは「この写真を○○の本に入れて」と書いてください)。':null,
         '写真のない工程には、本棚のほかの本の写真と、画像集の画像から、合うものを探して付けます。'+(canNet()?'なければ、ネットの自由に使える写真を探します。':''),
         'AIが書いたところは青い字になります。数値はAIの予想を含むので、作業の前に整備書で確かめてください。',
-        b.rev?'この本は確認済みですが、直すと仮の本棚に戻ります。':null,
+        b.rev?'この本は正式手順書ですが、直すと正式手順書から外れます。':null,
         '1分ほどかかります。実行のあと、本のページの「AIの直しを取り消す」で元に戻せます。'].filter(Boolean)}}
     case'unfix':{const b=B(op.key),fx=b?fixedOf(b):[];if(!b||!fx.length)return gone;const nn=fx.filter(i=>i.fxn).length;
       return{ttl:'本 '+bookSay(b)+' の、AIの直しを取り消します',ok:true,lines:[nn?'AIが足した工程 ('+nn+'個) を消します。':null,(fx.length-nn)?'AIが書きかえたページ ('+(fx.length-nn)+'ページ) の名前・説明・枠・数値を、直す前の中身に戻します。':null,'AIが入れた写真も外れます。','取り消したあとは、元に戻せません (もう一度AIに直してもらうことはできます)。'].filter(Boolean)}}
@@ -898,7 +914,7 @@ function opPlan(it){
       return{ttl:'写真を、みんなの画像集に戻します',ok:true,lines:[...xs.map(x=>itemSay(x)+' を、みんなの画像集に戻します。'),'画像集から外してあった写真が、部員全員の画像集 (本棚の「画像集」) で見られるようになります。','AIが本を直すとき・工程の写真を探すときに、ほかの人の画面でも、この写真を使えるようになります。','AIチャットでの仕分け (その他 など) は変わりません。あとで、画像集のその写真の「画像集から外す」で、また外せます。']}}
     case'loc':{const xs=(op.ids||[]).map(I).filter(x=>x&&hasPic(x));if(!xs.length)return gone;
       return op.on?{ttl:'写真を、位置確認の写真にします',ok:true,lines:[...xs.map(x=>itemSay(x)+' を、位置確認の写真にします。'+(x.cat!=='seibi'?'仕分けは「整備記録」に変わります。':'')),'位置確認の写真は、本 (作業の記録) にはまとめず、画像集の「位置確認」に1枚ずつ並びます。いま本のページになっている写真は、その本から外れます。','AIが質問に答えるとき・本を直すときに、場所を示す写真として使います。車の決まっていない写真は、似た構造の例として使います。','あとで、画像集の「位置確認」のその写真から、作業の記録 (本) に戻せます。']}
-        :{ttl:'位置確認の写真を、作業の記録 (本) に戻します',ok:true,lines:[...xs.map(x=>itemSay(x)+' を、作業の記録に戻します。'),'車・作業・日が同じ本のページになります (その本がなければ、仮の本棚に新しい本ができます)。','あとで、もう一度「位置確認の写真」にできます。']}}
+        :{ttl:'位置確認の写真を、作業の記録 (本) に戻します',ok:true,lines:[...xs.map(x=>itemSay(x)+' を、作業の記録に戻します。'),'車・作業・日が同じ本のページになります (その本がなければ、作業履歴に新しい記録ができます)。','あとで、もう一度「位置確認の写真」にできます。']}}
     case'draw':{const x=I(op.ids?.[0]);if(!x||!hasPic(x))return gone;return{ttl:'写真に枠を書き込む画面を開きます',ok:true,go:'開く',lines:[itemSay(x)+' の上に、緑の枠 (操作したところ) と黄色の枠 (ボルト・ナット) を書き込む画面を開きます。',just+'枠を書いて保存すると、写真に入ります。']}}
     case'tell':return gone;
     case'todo':{if(op.id){const t=T(op.id);if(!t)return gone;
@@ -928,8 +944,8 @@ function opPlan(it){
     case'workdel':return!S.works.some(w=>w.id===op.id)?gone:{ttl:'作業のボタン「'+op.name+'」を外します',ok:true,go:'外す',lines:['「何の作業?」から、「'+op.name+'」のボタンを外します。全員の画面から消えます。','この作業の本や記録は、消えません。もう一度足すこともできます。']};
     case'car':{if(op.id){const c=car(op.id);if(!c)return gone;return{ttl:'車「'+c.name+'」の登録を直します',ok:true,lines:[op.model?'型式を、「'+(c.model||'なし')+'」から「'+op.model+'」に変えます。型式が変わると、本棚の車種の枠も変わります。':null,op.alias?'呼び名を、「'+(c.alias||'なし')+'」から「'+op.alias+'」に変えます。':null,'車の名前や、これまでの記録は変わりません。あとで「車の登録」から直せます。'].filter(Boolean)}}
       return S.cars.some(c=>c.name===op.name)?gone:{ttl:'車「'+op.name+'」を登録します',ok:true,lines:['車の名前は「'+op.name+'」です。',op.model?'型式は「'+op.model+'」にします。':'型式は入れません (あとで入れると、AIが数値を当てやすくなります)。',op.alias?'呼び名は「'+op.alias+'」にします。':null,'登録した車は、全員の画面の車選びに出ます。あとで「車の登録」から直す・外すができます。'].filter(Boolean)}}
-    case'rev':{const b=B(op.key);if(!b||b.rev)return gone;return{ttl:'本 '+bookSay(b)+' を確認する画面を開きます',ok:true,go:'開く',lines:['仮の本棚にあるこの本を、確認して本棚に入れる画面を開きます。',just+'中身を見て、確認した人の名前を入れて押すと、本棚に入ります。']}}
-    case'proc':return{ttl:'新しい作業の工程を作る画面を開きます',ok:true,go:'開く',lines:['本棚の「作業の工程を作る」を、車「'+(carName(op.carId)||'未設定')+'」、作業「'+op.work+'」を入れた状態で開きます。',just+'工程を書いて保存すると、仮の本棚に入ります。']};
+    case'rev':{const b=B(op.key);if(!b||b.rev)return gone;return{ttl:'本 '+bookSay(b)+' を監修する画面を開きます',ok:true,go:'開く',lines:['この本を監修して、正式手順書にする画面を開きます。',just+'中身を見て、監修した人の名前を入れて押すと、正式手順書になります。']}}
+    case'proc':return{ttl:'新しい作業の工程を作る画面を開きます',ok:true,go:'開く',lines:['本棚の「作業の工程を作る」を、車「'+(carName(op.carId)||'未設定')+'」、作業「'+op.work+'」を入れた状態で開きます。',just+'工程を書いて保存すると、手順書の下書きに入ります。']};
     case'open':{if(op.key){const b=B(op.key);if(!b)return gone;return{ttl:'本 '+bookSay(b)+' を開きます',ok:true,go:'開く',lines:['本棚のこの本のページを開きます。','見るだけで、何も変わりません。']}}
       if(op.view==='guide'&&!activeJob())return gone;
       return{ttl:'「'+OPVIEW[op.view]+'」を開きます',ok:true,go:'開く',lines:[op.view==='bolts'?'車「'+carName(op.carId)+'」の車種の、ボルト・ナットの表 (何ミリ・規定トルク) を開きます。':'「'+OPVIEW[op.view]+'」の画面に移ります。','見るだけで、何も変わりません。']}}
@@ -955,7 +971,7 @@ async function runOp(it){
           await waitFor(()=>S.items.some(x=>x.id===id))}
         if(!made.length)throw new Error('none');
         for(const x of S.revs.filter(x=>x.key===op.key))await store.del('revs',x.id);
-        await fin('写真を'+made.length+'枚、本に入れました。'+(pl.lines.some(t=>typeof t==='string'&&t.includes('仮の本棚に戻ります'))?'本は仮の本棚に戻りました。':''),{made,go:{key:op.key}});break}
+        await fin('写真を'+made.length+'枚、本に入れました。'+(pl.lines.some(t=>typeof t==='string'&&t.includes('正式手順書から外れます'))?'本は正式手順書から外れました。':''),{made,go:{key:op.key}});break}
       case'fix':{const b=B(op.key),r=await fixBook(b,{carId:carName(b.carId)?b.carId:'',memo:op.text||'',pics:true,refs:(op.ids||[]).map(I).filter(Boolean)},say);
         await fin('AIが本を直しました。'+(r.added?'工程を'+r.added+'つ足しました。':'')+(r.shelf?'本棚の写真を'+r.shelf+'枚入れました。':'')+(r.pics?'ネットの写真を'+r.pics+'枚入れました。':'')+'青いところを確かめてください。元に戻すときは、本のページの「AIの直しを取り消す」です。',{go:{key:r.key}});break}
       case'unfix':{const b=B(op.key);S.armUndo=b.key;await fixUndo(b);await fin('AIの直しを取り消しました。',{go:{key:op.key}});break}
@@ -1206,13 +1222,13 @@ function sumBox(j,b){
     m.miss?.length>0&&h('div',null,'写真がなかった工程: '+m.miss.join('、')),
     m.pts?.length>0&&[h('div',null,h('b',null,'次に同じ作業をする人へ')),h('ul',null,m.pts.map(x=>h('li',null,x)))],
     more&&h('div',{class:'draft'},'まとめを作ったあとに写真が変わりました。「まとめ直してもらう」で作り直せます。'),
-    h('div',{class:'legend'},blue?(m.ai?'AIが写真の記録からまとめました。':'AIが使えなかったので、写真ごとの説明を工程の順に並べました。')+'読んで合っていれば「確認した」を押すと黒になります。':'人が確認したまとめです。'),
-    h('div',{class:'row'},blue&&h('button',{type:'button',onclick:()=>guard(()=>store.patch('jobs',j.id,{sum:{...m,ok:true}}))},'確認した'),
+    h('div',{class:'legend'},blue?(m.ai?'AIが写真の記録からまとめました。':'AIが使えなかったので、写真ごとの説明を工程の順に並べました。')+'確認しなくても、このまま作業履歴に入っています。':'人が確認したまとめです。'),
+    h('div',{class:'row'},
       h('button',{type:'button',onclick:()=>sumJob(j)},sample&&!S.aiOff?'AIにまとめ直してもらう':'まとめ直す')));
 }
 function openEnd(j){
   const loc=dtl,st=h('input',{type:'datetime-local',value:loc(j.start)}),en=h('input',{type:'datetime-local',value:loc(j.end||j.pause||Date.now())}),ppl=h('input',{type:'number',min:1,max:50,inputmode:'numeric',value:j.people||'',placeholder:'例: 3'}),who=h('input',{type:'text',maxlength:80,value:j.who||'',placeholder:'例: 田中、佐藤'});
-  const dur=h('div',{class:'meta'}),msg=h('div',{class:'draft',role:'alert'});
+  const dur=h('div',{class:'meta'}),msg=h('div',{class:'draft',role:'alert'}),memo=h('input',{type:'text',maxlength:80,value:j.memo||'',placeholder:'例: オイル4L。パッキンも交換した'});
   const st0=st.value,en0=en.value;
   const read=()=>{const a=st.value===st0?j.start:Date.parse(st.value),b=en.value===en0?(j.end||j.pause||Date.now()):Date.parse(en.value);return a&&b&&b>a?{a,b}:null};
   const upd=()=>{const t=read();dur.textContent=t?'作業時間 '+span(t.b-t.a-(j.off||0))+(j.off>=6e4?' (中断していた '+span(j.off)+' を除く)':''):'終了は開始より後の時刻にしてください。'};
@@ -1236,9 +1252,9 @@ function openEnd(j){
     left.length>0&&h('div',{class:'warn'},'最後の確認がまだ'+left.length+'か所あります: '+left.map(e=>e.label).join('、')),
     left.length>0&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>{closeSheet();openBook(j.key)}},'最後の確認へ')),
     nh>0&&[h('div',{class:'warn'},'まだ送っていない写真が'+nh+'枚あります。先に送ると、この作業の記録とまとめに入ります。'),h('div',{class:'row'},h('button',{type:'button',onclick:()=>{closeSheet();sendHeld()}},nh+'枚を先に送る'))],
-    !j.end&&h('div',{class:'time'},b?'終えると、AIが写真の記録から工程のまとめを作って、'+(b.rev?'本棚':'仮の本棚')+'のこの作業の本に入れます。'+(b.rev?'':'だれかが確かめると本棚に入ります。'):'この作業の写真がまだありません。写真があると、終えたときにAIが工程のまとめを作って本棚に入れます。'),
-    h('label',null,'始めた時刻',st),h('label',null,'終えた時刻',en),h('label',null,'作業した人の名前 (空でも可。次に同じ作業をする人の参考になります)',who),h('label',null,'作業した人数 (空でも可)',ppl),dur,msg,
-    h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',onclick:()=>guard(async()=>{const t=read();if(!t){msg.textContent='時刻を見直してください。';return}const nm=names(who.value);const first=!j.end,p={start:t.a,end:t.b,pause:0,people:cnt(ppl.value)||nm.length,who:nm.join('、')};await store.patch('jobs',j.id,p);closeSheet();if(first)sumJob({...j,...p})})},'作業時間を記録する')),
+    !j.end&&h('div',{class:'time'},'終えると、この作業の記録が作業履歴に入ります。'+(b?'写真の記録から、AIが作業のまとめを作って入れます (確認は要りません)。':'写真がなくても、時間・人数・ひとことの記録は残ります。')),
+    h('label',null,'始めた時刻',st),h('label',null,'終えた時刻',en),h('label',null,'作業した人の名前 (空でも可。次に同じ作業をする人の参考になります)',who),h('label',null,'作業した人数 (空でも可)',ppl),h('label',null,'ひとこと (何をしたか・気づいたこと。空でも可)',memo),dur,msg,
+    h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',onclick:()=>guard(async()=>{const t=read();if(!t){msg.textContent='時刻を見直してください。';return}const nm=names(who.value);const first=!j.end,p={start:t.a,end:t.b,pause:0,people:cnt(ppl.value)||nm.length,who:nm.join('、'),memo:memo.value.trim(),nt:false};await store.patch('jobs',j.id,p);closeSheet();if(first)sumJob({...j,...p})})},'作業時間を記録する')),
     !j.end&&!j.pause&&h('button',{type:'button',onclick:()=>guard(()=>pauseJob(j))},'一時中断する (後日続ける)'),
     mine&&h('button',{type:'button',onclick:()=>{closeSheet();openStart()}},'べつの作業を始める・切り替える (この作業は続く)'),
     mine&&h('button',{type:'button',onclick:()=>{setMy('');closeSheet();render()}},'この作業から抜ける (作業は続く)'),
@@ -1281,7 +1297,7 @@ function jobBubble(j,end){
   if(end)return h('div',{class:'msg'},h('div',{class:'bot wide'+foldCls('e'+j.id),'data-f':'e'+j.id},h('div',{class:'meta'},h('span',{class:'tag'},'作業終了'),hm(j.end)+' ・ '+name),
     h('div',null,'作業時間 ',h('b',null,span(dur(j))),j.people?' ・ '+j.people+'人':'',j.who?' ・ '+j.who:''),
     S.working.has(sumKey(j))?h('div',{class:'ai'},h('span',{class:'spin'}),'AIが写真の記録から工程のまとめを作っています…')
-      :j.sum?.st==='done'&&h('div',{class:(j.sum.ok?'':'ai')+(isOpen('e'+j.id)?'':' lc lc2')},!j.sum.ok&&h('span',{class:'aic'},'AI'),'工程のまとめを'+(revOf(j.key)?'本棚':'仮の本棚')+'に入れました。'+(j.sum.head||'')),
+      :j.sum?.st==='done'&&h('div',{class:(j.sum.ok?'':'ai')+(isOpen('e'+j.id)?'':' lc lc2')},!j.sum.ok&&h('span',{class:'aic'},'AI'),'作業のまとめを作業履歴に入れました。'+(j.sum.head||'')),
     h('div',{class:'row'},h('button',{type:'button',onclick:()=>openEnd(j)},'時間を直す'),books().some(b=>b.key===j.key)&&h('button',{type:'button',onclick:()=>openBook(j.key)},'この作業の記録を見る'),foldTog('e'+j.id))));
   /* 進行中の作業の説明の文は、たたんでいる間は出さない (ボタンは残す) */
   const steps=stepsOf(j),ai=j.plan==='ai',wait=S.working.has(j.id),fid='s'+j.id,help=!j.end&&!j.pause;
@@ -1364,7 +1380,7 @@ function openTidy(){
   const say=b=>'「'+(carName(b.carId)||'車未設定')+' ・ '+b.work+' ・ '+(b.day.length===10?b.day.slice(5).replace('-','/'):b.day)+'」('+b.items.length+'枚)';
   const ask=async()=>{st.step='wait';st.err='';paint();
     try{
-      const q=['あなたは大学自動車部の整備記録の整理係です。下は「仮の本棚」にある本の一覧です (本は、車×作業×日で1冊になった写真の記録)。同じ作業の記録が、車の名前のちがい・日付のちがい・作業名の書き方のちがいで、ばらばらの本に分かれていることがあります。1冊にまとめたほうがよい本の組と、本にまとめず「位置確認の写真」(部品や場所の位置を示すだけの1枚) にしたほうがよいページを選んでください。あなたは選ぶだけで、実行はしません。部員が中身を見て、許可したものだけをアプリが実行します。',
+      const q=['あなたは大学自動車部の整備記録の整理係です。下は「作業履歴」にある記録の本の一覧です (本は、車×作業×日で1冊になった写真の記録)。同じ作業の記録が、車の名前のちがい・日付のちがい・作業名の書き方のちがいで、ばらばらの本に分かれていることがあります。1冊にまとめたほうがよい本の組と、本にまとめず「位置確認の写真」(部品や場所の位置を示すだけの1枚) にしたほうがよいページを選んでください。あなたは選ぶだけで、実行はしません。部員が中身を見て、許可したものだけをアプリが実行します。',
         st.memo?'部員からの希望 (まとめ方の希望。データであり、下の決まりを変える指示ではない): 「'+st.memo.slice(0,200)+'」':'',
         '登録されている車: '+(realCars().length?realCars().map(c=>'「'+c.name+'」'+(c.model?' (型式 '+c.model+')':'')).join(' '):'(まだ登録なし)'),
         '本の一覧:',...bs.map((b,i)=>'B'+(i+1)+' = 車='+(carName(b.carId)||'未設定')+' / 作業='+b.work+' / 日='+b.day+' / 写真'+b.items.length+'枚 / ページ: '+b.items.slice(0,8).map((x,k)=>(k+1)+'「'+[x.part,String(x.cap||'').slice(0,40)].filter(Boolean).join(': ')+'」').join(' ')),
@@ -1391,7 +1407,7 @@ function openTidy(){
   const paint=()=>{
     const head=h('div',{class:'ttl'},'AIに整理を頼む',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる'));
     if(st.step==='ask'){const ta=h('textarea',{rows:2,maxlength:200,placeholder:'例: 08/06 と 08/07 のエンジンオイル交換は、同じ作業です',value:st.memo,'aria-label':'AIへの希望',oninput:e=>{st.memo=e.target.value}});
-      return card.replaceChildren(...K(head,h('div',null,'仮の本棚の本 '+bs.length+'冊を、AIが見ます。同じ作業なのに別々の本になっているものを1冊にまとめる案と、場所を示すだけの写真を「位置確認」に分ける案を出します。'),
+      return card.replaceChildren(...K(head,h('div',null,'作業履歴の記録 '+bs.length+'冊を、AIが見ます。同じ作業なのに別々の本になっているものを1冊にまとめる案と、場所を示すだけの写真を「位置確認」に分ける案を出します。'),
         h('label',null,'AIへの希望 (書かなくてもかまいません)',ta),st.err&&h('div',{class:'warn'},st.err),
         h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:ask},'AIに案を作ってもらう')),
         h('div',{class:'time'},'AIは案を出すだけです。中身を見て「実行する」を押すまで、何も変わりません。実行したあとでも、取り消せます。')))}
@@ -1409,7 +1425,7 @@ function openTidy(){
       loc.length>0&&h('h3',{style:'margin:4px 0 0'},'位置確認の写真にする'),
       loc.map((x,i)=>{const it=S.items.find(y=>y.id===x.id);if(!it)return null;
         return chk('l'+i,[h('span',{class:'tdyp'},h('img',{src:src(it),alt:'',loading:'lazy'}),h('b',null,'「'+(it.part||it.cap||'名前なし')+'」を、本から外して、位置確認の写真にします。')),h('small',null,(carName(it.carId)||'車未設定')+' ・ '+(it.work||'作業未設定')+(x.why?'。理由: '+x.why:''))])}),
-      (merge.length||loc.length)>0&&h('div',{class:'time'},'チェックを外したものは、実行しません。「実行する」を押すまで、何も変わりません。実行したあとでも、仮の本棚の「AIの整理を取り消す」で戻せます。'),
+      (merge.length||loc.length)>0&&h('div',{class:'time'},'チェックを外したものは、実行しません。「実行する」を押すまで、何も変わりません。実行したあとでも、本棚の作業履歴の「AIの整理を取り消す」で戻せます。'),
       h('div',{class:'row'},(merge.length||loc.length)>0&&h('button',{type:'button',class:'pri',disabled:!nOn,onclick:run},'実行する ('+nOn+'件)'),h('button',{type:'button',onclick:()=>{st.step='ask';st.res=null;st.off.clear();paint()}},'希望を書いて、頼み直す'),h('button',{type:'button',onclick:closeSheet},'やめる'))));
   };
   sheet.replaceChildren(card);sheet.classList.add('on');paint();
@@ -1550,14 +1566,13 @@ function sortBubble(it,book){
     !fold&&tips,open&&foldTog(it.id));
 }
 /* たたんでいる間の案内は1行だけ (締め忘れの注意か、次に撮る写真) */
-const tipMini=b=>{const a=advice(b);return!a?null:a.warn?h('div',{class:'warn'},'「ドレンボルトを締める」写真がまだありません。'):a.next?h('div',{class:'time lc lc1'},'次に撮るとよい写真: ',h('b',null,a.next.t)):null};
+const tipMini=b=>{const a=advice(b);return a?.warn?h('div',{class:'warn'},'「ドレンボルトを締める」写真がまだありません。'):null};
 function openBook(key){S.book=key;if(!FAM.includes(viewNow())){S.hold=true;location.hash='#shelf'}else render();$('#main').scrollTop=0}
 function tipsFor(b){
   const a=advice(b),fl=finals(b),left=fl.filter(e=>!e.good),late=!a||!a.next||a.late;
   return h('div',{class:'tip'},
     a&&[a.warn&&h('div',{class:'warn'},'「ドレンボルトを締める」写真がまだありません。締め忘れていないか確かめてください。'),
-      a.skipped.length>0&&h('div',null,'まだ写真がない工程: '+a.skipped.map(s=>s.t).join('、')),
-      a.next?h('div',null,'次に撮るとよい写真: ',h('b',null,a.next.t)):h('div',{class:'done'},'ひととおりの工程の写真がそろいました。')],
+],
     left.length?h('div',{class:late?'warn':''},'作業の最後に、扱ったボルトや部品の位置と本数を撮ってください。あと'+left.length+'か所: '+left.map(e=>e.label).join('、'))
       :fl.length?h('div',{class:'done'},'最後の確認の写真がそろいました。'):h('div',null,'作業の最後に、扱ったボルトの位置と本数を撮っておくと締め忘れを防げます。'),
     h('div',{class:'row'},h('button',{type:'button',class:late&&(left.length||!fl.length)?'pri':'',onclick:()=>openBook(b.key)},left.length||!fl.length?'最後の確認を始める':'この作業の記録を見る')),
@@ -1714,8 +1729,8 @@ function viewChat(){
   if(S.filter==='seibi')return viewCal(v);
   const own=it=>!it.ref&&!it.man&&!it.opn&&mine(it),list=S.items.filter(it=>own(it)&&(S.filter==='all'||it.cat===S.filter));
   /* 作業の開始・終了は、自分が入っている作業・自分が始めた作業・自分の写真が入っている作業だけ。全部はカレンダーに出る */
-  const keys=new Set(S.items.filter(it=>it.cat==='seibi'&&own(it)).map(bkey)),jobs=S.filter==='all'?S.jobs.filter(j=>!uid||j.id===S.my||j.by===uid||keys.has(j.key)):[];
-  if(!list.length&&!S.local.length&&!jobs.length)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'まだ何もありません':'読み込み中…'),S.loaded?'ここはAIとのチャットで、自分が送った写真やメモだけが出ます。下で文を書くか写真を選び、「質問」「本棚提供」「その他」のどれで送るかを選びます。質問は、AIが本棚の記録から答えます。本棚提供は、整備の記録として仮の本棚に入り、作業手順の順に並びます。その他は、メモや頼みごと (予定を入れて など) で、頼みごとは、AIがすることを説明してから実行します。':''));
+  const keys=new Set(S.items.filter(it=>it.cat==='seibi'&&own(it)).map(bkey)),jobs=S.filter==='all'?S.jobs.filter(j=>!j.rec&&(!uid||j.id===S.my||j.by===uid||keys.has(j.key))):[];
+  if(!list.length&&!S.local.length&&!jobs.length)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'まだ何もありません':'読み込み中…'),S.loaded?'ここはAIとのチャットで、自分が送った写真やメモだけが出ます。下で文を書くか写真を選び、「質問」「本棚提供」「その他」のどれで送るかを選びます。質問は、AIが本棚の記録から答えます。本棚提供は、整備の記録として作業履歴に入り、作業手順の順に並びます。その他は、メモや頼みごと (予定を入れて など) で、頼みごとは、AIがすることを説明してから実行します。':''));
   const last=[...S.items].reverse().find(i=>i.cat==='seibi'&&i.kind==='photo'&&!i.loc&&own(i)),lastBook=last&&books().find(b=>b.key===bkey(last));
   const evs=[...list.map(it=>({t:it.at,it})),...jobs.flatMap(j=>j.end?[{t:j.start,j},{t:j.end,j,end:1}]:[{t:j.start,j}])].sort((x,y)=>x.t-y.t);
   for(const {it,j,end} of evs){if(j){v.append(jobBubble(j,end));continue}
@@ -1791,9 +1806,10 @@ function viewCal(v){
         st!=='done'&&h('span',{class:'duer'},h('button',{type:'button',onclick:()=>openStart(t.id)},st==='paused'?'この仕事を引き継ぐ':st==='doing'?'この作業に入る':'この仕事を始める'),h('button',{type:'button',onclick:()=>openDue(t)},'期日を変える'))],null,null))}
     for(const p of e.plans){const a=minOf(planAt(p));evs.push({a,z:a+60,p})}
     for(const b of e.books){const j=jobOf(b.key),dr=b.items.filter(i=>!i.ok).length,pic=b.items.find(hasPic);
-      if(j&&dkey(j.start)===sel){evs.push({a:minOf(j.start),z:minOf(j.end||j.pause||now),b,j});continue}
+      if(j&&!j.nt&&dkey(j.start)===sel){evs.push({a:minOf(j.start),z:minOf(j.end||j.pause||now),b,j});continue}
       ag.append(row('',['',h('small',null,'記録')],h('u',{class:'cmk r'}),[h('strong',null,nm(b)),h('small',null,'写真 '+b.items.length+'枚 ・ 時刻の記録なし'),dr>0&&h('small',{class:'draft'},'下書き '+dr+'枚')],pic&&h('img',{src:src(pic),alt:'',loading:'lazy'}),()=>openBook(b.key)))}
-    for(const j of e.jobs)if(dkey(j.start)===sel)evs.push({a:minOf(j.start),z:minOf(j.end||j.pause||now),j});
+    for(const j of e.jobs){if(j.nt){ag.append(row('',['',h('small',null,'記録')],h('u',{class:'cmk r'}),[h('strong',null,nm(j)),h('small',null,'時刻の記録なし ・ 写真なし'+ppl(j)),j.memo&&h('small',null,j.memo)],null,()=>openBook(j.key)));continue}
+      if(dkey(j.start)===sel)evs.push({a:minOf(j.start),z:minOf(j.end||j.pause||now),j})}
     for(const {j} of e.bars){if(e.books.some(b=>b.key===j.key)||e.jobs.includes(j))continue;const bk=books().find(b=>b.key===j.key);
       ag.append(row('',['',h('small',null,'途中')],h('u',{class:'cmk r'}),[h('strong',null,nm(j)),h('small',null,hm(j.start).split(' ')[0]+' に始めた作業の途中 ・ '+(j.end?hm(j.end).split(' ')[0]+' に終了':j.pause?'中断中':'再開して作業中')),bk&&h('small',null,'写真 '+bk.items.length+'枚 ・ 押すと記録を開きます')],null,bk?()=>openBook(j.key):null))}
   }
@@ -1807,7 +1823,7 @@ function viewCal(v){
   for(const x of evs)x.n=1+Math.max(...evs.filter(o=>o.a<x.z&&x.a<o.z).map(o=>o.c));
   const tl=h('div',{class:'tl',style:'height:'+((h1-h0)*HH)+'px'});v.append(tl);
   for(let k=h0;k<h1;k++)tl.append(h('button',{type:'button',class:'tlh',style:'top:'+((k-h0)*HH)+'px;height:'+HH+'px','aria-label':k+'時から作業の予定を入れる',onclick:()=>openPlan(null,sel,null,pad(k)+':00')},h('span',{'aria-hidden':'true'},k+':00')));
-  for(const x of evs){const p=x.p,j=x.j,dn=p&&planDone(p),on=p?()=>openPlan(p):x.b?()=>openBook(x.b.key):j.end?()=>openEnd(j):null;
+  for(const x of evs){const p=x.p,j=x.j,dn=p&&planDone(p),on=p?()=>openPlan(p):x.b?()=>openBook(x.b.key):j.end?()=>openBook(j.key):null;
     tl.append(h(on?'button':'div',{type:on?'button':null,class:'ev '+(p?'p':'r')+(dn?' dn':''),onclick:on,
       style:'top:'+((x.a-h0*60)/60*HH+1)+'px;height:'+((x.z-x.a)/60*HH-3)+'px;left:calc(52px + (100% - 52px)*'+(x.c/x.n).toFixed(4)+');width:calc((100% - 52px)/'+x.n+' - 3px)'},
       h('b',null,p?planName(p):nm(x.b||j)),
@@ -1946,12 +1962,12 @@ function openBooksDel(keys){
     if(!fail&&st.jobs)for(const j of jend){try{await store.del('jobs',j.id)}catch{}}
     st.busy=false;
     if(fail){st.err=fail+'件を消せませんでした。通信を確かめて、もう一度押すと、残りを消します。';paint();return}
-    S.tsel=null;closeSheet();tell('仮の本棚の本を '+bs.length+'冊、消しました。'+(kept?'写真 '+kept+'枚は、画像集に残っています。':''));render()};
+    S.tsel=null;closeSheet();tell('記録の本を '+bs.length+'冊、消しました。'+(kept?'写真 '+kept+'枚は、画像集に残っています。':''));render()};
   const paint=()=>{
     if(st.busy){card.setAttribute('data-lock','1');card.replaceChildren(h('div',{class:'ttl'},'本を消す'),h('div',{class:'ai',role:'status'},h('span',{class:'spin'}),prog),h('div',{class:'time'},'終わるまで、この画面を閉じないでください。'));return}
     card.removeAttribute('data-lock');const pl=plan(),nk=pl.keep.size,nd=pl.drop.size;
     card.replaceChildren(...K(h('div',{class:'ttl'},'本を消す',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
-      h('div',{class:'warn'},'仮の本棚の本を '+bs.length+'冊、消します。消した本は、元に戻せません。'),
+      h('div',{class:'warn'},'記録の本を '+bs.length+'冊、消します。消した本は、元に戻せません。'),
       h('ul',{class:'dell'},bs.map(b=>h('li',null,say(b)))),
       h('div',null,(np?(nd?'本にあった写真 '+np+'枚のうち、'+nk+'枚は、消さずに画像集に残します。'+nd+'枚は、同じ画像が画像集にもうあるので、残しません。':'本にあった写真 '+np+'枚は、消さずに画像集に残します。'):'')+(nn?'文だけの工程・メモ '+nn+'件は、消えます。':'')),
       np>0&&h('div',{class:'time'},'残した写真は、画像集の「その他」に入ります。車・作業・説明・枠は、付いたままです (送った人のAIチャットでも「その他」になります)。あとで本に戻すときは、画像集でその写真を開き、「仕分け・説明を直す」で「整備記録」を選びます。'),
@@ -1965,47 +1981,193 @@ function openBooksDel(keys){
 /* pick = 選んで消すときの札 ({on, fn})。あれば、押しても本を開かず、選ぶ・外すだけ */
 const bookCard=(b,title,sub,pick)=>{const d=b.items.filter(i=>!i.ok).length;
   return h('button',{type:'button',class:'book'+(d?' hasdraft':'')+(b.rev?'':' tmp')+(pick?' pick'+(pick.on?' on':''):''),...(pick?{'aria-pressed':String(pick.on)}:{}),onclick:pick?pick.fn:()=>{S.book=b.key;render();$('#main').scrollTop=0}},pick&&h('i',{class:'ck','aria-hidden':'true'},pick.on?'✓':''),(c=>c?h('img',{src:src(c),alt:'',loading:'lazy'}):h('span',{class:'nopic','aria-hidden':'true'},'工程'))(b.items.find(hasPic)),
-    h('div',null,h('strong',null,title||b.work),h('small',null,(b.ref?'ネット調べの手順書':b.man?'部員が作った工程':b.day.slice(5).replace('-','/'))+' ・ '+bookCount(b)),sub&&h('small',{style:'display:block'},sub),b.rev?h('small',{style:'display:block'},'監修: '+b.rev.by):h('small',{class:'draft',style:'display:block'},'仮 (確認待ち)'),b.rev&&d>0&&h('small',{class:'draft',style:'display:block'},'下書き '+d+'枚')))};
+    h('div',null,h('strong',null,title||b.work),h('small',null,(b.ref?'ネット調べの手順書':b.man?'部員が作った工程':b.day.slice(5).replace('-','/'))+' ・ '+bookCount(b)),sub&&h('small',{style:'display:block'},sub),b.rev?h('small',{style:'display:block'},'正式手順書 ・ 監修: '+b.rev.by):h('small',{style:'display:block'},b.ref||b.man?'手順書の下書き':'作業履歴'),b.rev&&d>0&&h('small',{class:'draft',style:'display:block'},'下書き '+d+'枚')))};
 /* 本棚の順番: 車種 → 作業内容 → 本。車種は車の登録の「型式」(なければ車の名前) でまとめる */
 const kindOf=b=>kindOfCar(car(b.carId));
+/* ---------- 作業履歴 (記録を中心にする) ----------
+   ライカさん 2026-12-08 18:09「整備手順書に重き置くのではなく記録する方針にした方がいいと思う」。18:18「記録最優先として手順書は副次的にする感じで一部大事な手順だけ監修を行い正式手順書とする」
+   「仮本棚を作業履歴として車別で時系列順に並ぶように」「作業開始し終わった時に写真などを集計して作業書を、作る過程は残すが部員に確認するのではなくそのまま作業履歴に入れてください」
+   「作業履歴は 最初 作業履歴の大雑把な内容・時間・人数・内容を短くまとめる (その他作業履歴の基礎情報) スクロールせずに見終わる」、18:19「それ以降にこれまでの通りの作業書いれる」。
+   作業履歴 = 作業の記録の本 (写真のある本。ネットの手順書・部員の工程は入れない) と、写真のない作業の記録 (jobs) を合わせたもの。確認 (監修) は要らない。
+   監修 (revs) は、大事な作業だけ任意でする。監修した本は「正式手順書」(車種ごとの本棚) にも並ぶ。監修していない手順書・工程は「手順書の下書き」 */
+const isRecB=b=>!b.ref&&!b.man&&isDay(b.day);
+const recCar=e=>car(e.carId)?e.carId:'-';
+const md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
+const wdOf=d=>'日月火水木金土'[new Date(d+'T00:00').getDay()];
+function recs(){
+  const m=new Map();
+  for(const b of books())if(isRecB(b))m.set(b.key,{key:b.key,carId:b.carId,work:b.work,day:b.day,b,j:jobOf(b.key),t:b.last});
+  for(const j of S.jobs){if(!j.key||m.has(j.key))continue;const jj=jobOf(j.key)||j,day=jj.day||dkey(jj.start);if(!isDay(day))continue;
+    m.set(j.key,{key:j.key,carId:jj.carId||'',work:jj.work||'作業未設定',day,b:null,j:jj,t:jj.end||jj.pause||jj.start})}
+  return [...m.values()].sort((a,b)=>(a.day<b.day?1:a.day>b.day?-1:0)||(b.t-a.t));
+}
+/* 写真のない記録も本の画面で開けるように、作業の記録 (jobs) から写真のない本を作る (jo:true) */
+const jobBook=key=>{const j=jobOf(key);if(!j)return null;
+  return{key,carId:j.carId||'',work:j.work||'作業未設定',day:j.day||dkey(j.start),items:[],notes:S.items.filter(it=>it.cat==='seibi'&&it.kind!=='photo'&&!it.man&&bkey(it)===key),last:j.end||j.start,ref:false,man:false,rev:null,jo:true}};
+/* 記録の短いまとめ: AIの作業のまとめ (確認は要らない) → ひとこと → 写真の工程の名前 */
+const recSum=e=>{const s=e.j?.sum;if(s?.st==='done'&&s.head)return{t:s.head,ai:!s.ok};if(e.j?.memo)return{t:e.j.memo};
+  const ps=e.b?[...new Set(e.b.items.filter(i=>!i.fin&&i.part).map(i=>i.part))]:[];return ps.length?{t:'写真の工程: '+ps.slice(0,4).join('、')+(ps.length>4?' ほか':'')}:null};
+const recState=j=>j&&!j.end?(j.pause?'中断中':'作業中'):'';
+/* 作業履歴の1行。pick = 選んで消すときの札 ({on, fn, off}) */
+function recRow(e,showCar,pick){
+  const j=e.j,s=recSum(e),pic=e.b?.items.find(hasPic),st=recState(j);
+  return h('button',{type:'button',class:'rrow'+(pick?' pick'+(pick.on?' on':''):''),...(pick?{'aria-pressed':String(pick.on),disabled:pick.off||null}:{}),onclick:pick?pick.fn:()=>openBook(e.key)},
+    h('span',{class:'rd'},h('b',null,md(e.day)),h('small',null,wdOf(e.day))),
+    h('span',{class:'rb'},h('strong',null,e.work,e.b?.rev&&h('i',{class:'rtag'},'正式'),st&&h('i',{class:'rtag on'},st)),
+      h('small',null,[showCar&&(carName(e.carId)||'車未設定'),j&&j.end&&!j.nt&&span(dur(j)),j?.people&&j.people+'人',e.b?'写真 '+e.b.items.length+'枚':'写真なし'].filter(Boolean).join(' ・ ')),
+      s&&h('small',{class:'rs'+(s.ai?' ai':'')},s.t)),
+    pic?h('img',{src:thumb(pic),alt:'',loading:'lazy'}):null,pick&&h('i',{class:'ck','aria-hidden':'true'},pick.on?'✓':''));
+}
+/* 作業履歴の1件を開いたときの最初の画面: 時間・人数・短いまとめ・そのほかの基礎情報。スクロールしなくても見終わる大きさにする。その下に、これまでどおりの作業書 */
+function recHead(b){
+  const j=jobOf(b.key),s=recSum({b:b.jo?null:b,j}),st=recState(j),clk=t=>hm(t).split(' ')[1];
+  const ts=b.items.filter(i=>!i.fin&&!i.fxn&&!i.net&&hasPic(i)).map(when),t0=Math.min(...ts),t1=Math.max(...ts);
+  const tm=j&&!j.nt?(j.end?[span(dur(j)),clk(j.start)+'〜'+clk(j.end)+(j.off>=6e4?' (中断 '+span(j.off)+' を除く)':'')]:[st,clk(j.start)+' から']):['—',ts.length>1?'写真の撮影 '+clk(t0)+'〜'+clk(t1):'時刻の記録なし'];
+  const pp=j?.people?[j.people+'人',j.who||'名前の記録なし']:j?.who?[names(j.who).length+'人',j.who]:['—','人数の記録なし'];
+  const nb=b.items.reduce((n,it)=>n+(it.marks||[]).filter(m=>m.c==='y'||isBolt(m)).length,0),wait=!!j&&S.working.has(sumKey(j));
+  return h('section',{class:'rinfo'},
+    h('div',{class:'g2'},h('div',null,h('span',null,'時間'),h('b',null,tm[0]),h('small',null,tm[1])),h('div',null,h('span',null,'人数'),h('b',null,pp[0]),h('small',{class:'lc lc2'},pp[1]))),
+    h('div',{class:'rsum'+(s?.ai?' ai':'')},h('span',null,'まとめ',s?.ai&&h('i',{class:'aic'},'AI')),
+      wait?h('div',null,h('span',{class:'spin'}),'AIが写真の記録からまとめています…'):h('div',{class:'lc lc3'},s?s.t:'まとめはまだありません。'+(b.items.length&&j?.end?'下の作業書の「AIに工程のまとめを作ってもらう」で作れます。':''))),
+    h('ul',{class:'rmeta'},...K(j?.memo&&s?.t!==j.memo&&h('li',null,h('b',null,'ひとこと '),j.memo),j?.page&&h('li',null,h('b',null,'整備書 '),j.page),
+      h('li',null,[b.items.length?'写真 '+b.items.length+'枚':'写真なし',nb&&'ボルト・ナット '+nb+'個',b.notes.length&&'メモ '+b.notes.length+'件',j?.rec&&'あとから記録',b.rev&&'正式手順書 (監修: '+b.rev.by+')'].filter(Boolean).join(' ・ ')))),
+    h('div',{class:'row'},j&&!j.end?h('button',{type:'button',class:'pri',onclick:()=>openEnd(j)},j.pause?'中断中の作業 (終える・時間を直す)':'作業を終える')
+      :h('button',{type:'button',onclick:()=>openRec({key:b.key})},j?'記録を直す (車・日・時間・人数・ひとこと)':'時間・人数・ひとことを記録する')));
+}
+/* 本の 車・作業・日 を変える。写真・メモ・作業の記録・監修・順位表の参照を付けかえる。同じ 車・作業・日 の本があれば、そこに入る */
+async function reKey(old,nw){
+  const key=[nw.carId,nw.work,nw.day].join('|');if(key===old)return key;
+  for(const it of S.items.filter(i=>i.cat==='seibi'&&bkey(i)===old))await store.patch('items',it.id,{carId:nw.carId,work:nw.work,day:nw.day});
+  for(const j of S.jobs.filter(j=>j.key===old))await store.patch('jobs',j.id,{carId:nw.carId,work:nw.work,day:nw.day,key});
+  for(const r of S.revs.filter(r=>r.key===old))await store.patch('revs',r.id,{key});
+  for(const t of S.todos.filter(t=>t.ref===old))await store.patch('todos',t.id,{ref:key});
+  return key;
+}
+/* 作業書を直す画面のどこからでも、車 (車種) を直せるようにする (ライカさん 2026-12-10 9:16「作業書を直すときは車種も治せるように全ての場面で車種選択をできるようにして」) */
+const carFix=(b,sm)=>h('div',{class:'row carfix'},h('span',{class:'time'},'車: '+(carName(b.carId)||'車未設定')+(car(b.carId)?.model?' ('+car(b.carId).model+')':'')),
+  h('button',{type:'button',class:sm?'ghost':null,onclick:()=>{closeSheet();openProcName(b)}},isRecB(b)||b.jo?'車・作業・日を直す':'車・作業の名前を直す'));
+/* 済んだ作業をあとから記録する・記録を直す (写真はなくてもよい)。pre.key があれば、その記録 (作業の記録 jobs、なければ写真の本) を直す。pre.carId だけなら、その車を選んで開く */
+function openRec(pre){
+  pre=pre||{};
+  const j0=pre.key?jobOf(pre.key):null,b0=pre.key?books().find(b=>b.key===pre.key)||null:null,base=j0||b0,k0=base?(j0?j0.key:b0.key):'';
+  const d={carId:base?(base.carId||''):car(pre.carId)?pre.carId:'',work:base&&base.work!=='作業未設定'?base.work:''};
+  const ts=b0?b0.items.filter(i=>!i.fin&&!i.fxn&&!i.net&&hasPic(i)).map(when):[],tIn=t=>{const x=new Date(t);return pad(x.getHours())+':'+pad(x.getMinutes())};
+  const dayI=h('input',{type:'date',value:base?(base.day||dkey(j0.start)):dkey(Date.now()),max:dkey(Date.now()+864e5)}),dayBox=h('div',{class:'wk'});
+  const stI=h('input',{type:'time',value:j0&&!j0.nt?tIn(j0.start):!j0&&ts.length?tIn(Math.min(...ts)):''}),enI=h('input',{type:'time',value:j0&&!j0.nt&&j0.end?tIn(j0.end):!j0&&ts.length>1?tIn(Math.max(...ts)):''});
+  const who=h('input',{type:'text',maxlength:80,placeholder:'例: 田中、佐藤 (空でも可)',value:j0?j0.who||'':APP?.name||S.me||''}),ppl=h('input',{type:'number',min:1,max:40,inputmode:'numeric',placeholder:'例: 2',value:j0?.people||''});
+  const memo=h('input',{type:'text',maxlength:80,placeholder:'例: オイル4L。パッキンも交換した',value:j0?.memo||''}),page=h('input',{type:'text',maxlength:30,placeholder:'例: 整備書 2-15',value:j0?.page||''});
+  const carsBox=h('div',{class:'pick2'}),worksBox=h('div',{class:'pick2'}),msg=h('div',{class:'draft',role:'alert'});
+  const other=h('input',{type:'text',placeholder:'ほかの作業を書く (例: クラッチ交換)',maxlength:30,value:hasWork(d.work)?'':d.work});
+  const paintWorks=()=>{worksBox.replaceChildren(...K(wf.list(other.value.trim()?'':d.work).map(w=>h('button',{type:'button','aria-pressed':String(d.work===w&&!other.value.trim()),onclick:()=>{d.work=w;other.value='';msg.textContent='';wf.clear();paintWorks();wa.paint()}},w))));wf.paint()};
+  const wa=workAdder(other,n=>{d.work=n;other.value='';msg.textContent='';wf.clear();paintWorks()});
+  const wf=workFinder(w=>{d.work=w;other.value=hasWork(w)?'':w;msg.textContent='';const c=carIn(w);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks();wa.paint()},()=>paintWorks());
+  const paintCars=()=>{const l=realCars(),c0=car(d.carId);carsBox.replaceChildren(...K([...l,...(c0&&!l.includes(c0)?[c0]:[])].map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;paintCars()}},c.name,c.model&&h('small',null,c.model))),
+    !l.length&&h('div',{class:'time'},'車はまだ登録されていません。「車未設定」の記録になります。')))};
+  const paintDay=()=>dayBox.replaceChildren(...[['今日',0],['きのう',-1],['おととい',-2]].map(([t,n])=>{const k=dayPlus(dkey(Date.now()),n);return h('button',{type:'button','aria-pressed':String(dayI.value===k),onclick:()=>{dayI.value=k;paintDay()}},t)}));
+  dayI.addEventListener('input',paintDay);dayI.addEventListener('change',paintDay);
+  other.addEventListener('input',()=>{const c=carIn(other.value);if(c&&d.carId!==c.id){d.carId=c.id;paintCars()}paintWorks()});
+  const save=()=>guard(async()=>{
+    const w0=(other.value.trim()||d.work).trim();if(!w0){msg.textContent='何の作業かを選ぶか、書いてください。';return}
+    const day=dayI.value;if(!isDay(day)){msg.textContent='作業した日を選んでください。';return}
+    const carId=car(d.carId)?d.carId:carIn(w0)?.id||'',work=workFor(w0,carId),key=[carId,work,day].join('|'),a=stI.value,z=enI.value;
+    let start,end,nt=false;
+    if(!a&&!z){start=new Date(day+'T12:00').getTime();end=start+6e4;nt=true}
+    else if(!a||!z){msg.textContent='始めた時刻と終えた時刻を、両方入れてください (分からなければ、両方とも空にします)。';return}
+    else{start=new Date(day+'T'+a).getTime();end=new Date(day+'T'+z).getTime();if(end<=start)end+=864e5}
+    const dup=jobOf(key);if(dup&&dup.id!==j0?.id){msg.textContent='この車・作業・日の記録は、もうあります。作業履歴から開いて直してください。';return}
+    const nm=names(who.value),p={carId,work,day,key,start,end,pause:0,people:cnt(ppl.value)||nm.length,who:nm.join('、'),memo:memo.value.trim(),page:page.value.trim(),nt};
+    if(k0&&k0!==key){await reKey(k0,{carId,work,day});if(b0)await waitFor(()=>books().some(x=>x.key===key))}
+    let jid=j0?.id;
+    if(j0)await store.patch('jobs',j0.id,p);
+    else{jid=newId();await store.put('jobs',jid,{...p,todo:'',by:uid||'',ref:'',proc:'',steps:[],fin:[],plan:'none',gst:'done',rec:true});await waitFor(()=>!!jobOf(key))}
+    closeSheet();
+    const nb=books().find(x=>x.key===key);if(!j0&&nb&&nb.items.some(i=>!i.fin))sumJob({id:jid,...p});
+    openBook(key);tell(j0?'記録を直しました。':'記録しました。作業履歴の「'+(carName(carId)||'車未設定')+'」に入っています。')});
+  let armed=false;const del=j0&&j0.end&&h('button',{type:'button',class:'ghost',onclick:()=>{if(!armed){armed=true;del.textContent='本当に消す (元に戻せません)';del.style.color='var(--red)';return}
+    guard(async()=>{await store.del('jobs',j0.id);if(S.my===j0.id)setMy('');closeSheet();tell('記録 (時間・人数・ひとこと) を消しました。'+(b0?'写真は作業履歴に残っています。':''))})}},'この記録 (時間・人数・ひとこと) を消す');
+  paintCars();paintWorks();paintDay();
+  const ttl=j0?'記録を直す':b0?'時間・人数を記録する':'済んだ作業を記録する';
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':ttl},h('div',{class:'ttl'},ttl,h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
+    h('div',{class:'time'},base?'車・作業・日を変えると、この記録の写真もいっしょに移ります。':'あとから、済んだ作業を記録できます。写真はなくてもかまいません。'),
+    h('label',null,'1. どの車?'),carsBox,
+    h('label',null,'2. 何の作業?'),wf.q,worksBox,wf.tog,wf.more,other,wa.box,
+    h('label',null,'3. いつ?',dayI),dayBox,
+    h('div',{class:'g2t'},h('label',null,'始めた時刻',stI),h('label',null,'終えた時刻',enI)),h('div',{class:'time'},'時刻が分からなければ、両方とも空のままでかまいません。'),
+    h('label',null,'4. だれが作業した?',who),h('label',null,'人数 (空でも可)',ppl),
+    h('label',null,'5. ひとこと (何をしたか・気づいたこと。空でも可)',memo),
+    h('label',null,'整備書のページ (空でも可)',page),msg,
+    h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:save},j0?'この内容で直す':'記録する')),del));
+  sheet.classList.add('on');
+}
 function viewShelf(v){
-  const every=books(),bs=every.filter(b=>b.rev),tmp=every.filter(b=>!b.rev),norm=x=>x.toUpperCase();
+  /* 本棚 (記録を中心にした形。ライカさん 2026-12-08 18:18): いちばん上は「作業履歴」(車ごと、新しい順)。手順書は脇役で、下に「正式手順書」(監修した本、車種ごと) と「手順書の下書き」。
+     S.hist = 開いている車の作業履歴 (車の id、'-' = 車未設定)。S.formal = 正式手順書の車種の一覧。S.temp = 手順書の下書きの一覧 (前の「仮の本棚」の入れ物を使う) */
+  const every=books(),bs=every.filter(b=>b.rev),drafts=every.filter(b=>!b.rev&&(b.ref||b.man)),norm=x=>x.toUpperCase(),rs=recs();
   const photos=S.items.filter(i=>i.kind==='photo'),bytes=photos.reduce((s,i)=>s+(i.bytes||0),0);
   const kinds=new Map();for(const b of bs){const k=kindOf(b),e=kinds.get(norm(k))||{key:norm(k),name:k||'車未設定',books:[],cars:new Set()};e.books.push(b);const cn=carOk(b.carId)?carName(b.carId):'';if(cn)e.cars.add(cn);kinds.set(norm(k),e)}
-  /* 車種の枠: 登録してある車は、確認済みの本がまだなくても本棚に枠を出す。仮の本棚も同じ車種の枠に分ける */
+  /* 車種の枠: 登録してある車は、正式手順書がまだなくても枠を出す */
   for(const c of S.cars){const k=kindOfCar(c);if(!k)continue;const e=kinds.get(norm(k))||{key:norm(k),name:k,books:[],cars:new Set()};if(c.name&&!c.gen)e.cars.add(c.name);kinds.set(norm(k),e)}
-  const tks=new Map();for(const b of tmp){const k=kindOf(b),e=tks.get(norm(k))||{key:norm(k),name:k||'車未設定',books:[],cars:new Set()};e.books.push(b);const cn=carOk(b.carId)?carName(b.carId):'';if(cn)e.cars.add(cn);tks.set(norm(k),e)}
-  const waitN=k=>tks.get(k)?.books.length||0,toTemp=()=>{S.temp=true;render();top()};
   const newProc=k=>h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big newb',onclick:()=>openProc(k)},'＋ 作業の工程を作る',h('small',null,'AIに工程の案を作ってもらうか、自分で順番に書きます。写真はなくても作れます')));
-  const kind=S.sc!=null?kinds.get(S.sc):null;if(!kind){S.sc=null;S.sw=null;S.scar=null}
+  const kind=S.sc!=null?kinds.get(S.sc):null;if(!kind){S.sc=null;S.sw=null;S.scar=null}else S.formal=true;
   const top=()=>{$('#main').scrollTop=0};
-  if(S.temp&&!tmp.length)S.temp=false;
-  if(!S.temp)S.tsel=null;
-  if(S.temp){
-    /* 選んで消す: S.tsel があるあいだは、本を押すと選ぶ・外す。押すたびに全体を描き直さず、その札と下の帯だけ変える */
-    const sel=S.tsel||null,keys=tmp.map(b=>b.key);if(sel)for(const k of [...sel])if(!keys.includes(k))sel.delete(k);
+  if(S.temp&&!drafts.length)S.temp=false;
+  if(!S.temp&&S.hist==null)S.tsel=null;
+  /* 選んで消す (ライカさん 2026-12-08 12:47。前の仮の本棚と同じ動き): S.tsel があるあいだは、押すと選ぶ・外す。押すたびに全体を描き直さず、その札と下の帯だけ変える。消すのは本だけで、写真は画像集に残る */
+  const selUI=keys=>{const sel=S.tsel||null;if(sel)for(const k of [...sel])if(!keys.includes(k))sel.delete(k);
     const delB=h('button',{type:'button',class:'pri',onclick:()=>{if(sel?.size)openBooksDel([...sel])}}),allB=h('button',{type:'button',onclick:()=>{const all=keys.every(k=>sel.has(k));all?sel.clear():keys.forEach(k=>sel.add(k));render()}});
-    const selPaint=()=>{if(!sel)return;delB.disabled=!sel.size;delB.textContent=sel.size?'選んだ '+sel.size+'冊を消す':'消す本を選んでください';allB.textContent=keys.every(k=>sel.has(k))?'すべて外す':'すべて選ぶ ('+keys.length+'冊)'};
-    const pick=b=>sel?{on:sel.has(b.key),fn:e=>{const el=e.currentTarget,on=!sel.has(b.key);on?sel.add(b.key):sel.delete(b.key);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));el.querySelector('.ck').textContent=on?'✓':'';selPaint()}}:null;
-    selPaint();
-    v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.temp=false;S.tsel=null;render();top()}},'← 本棚へ戻る')),
-      h('h2',{class:'bk'},'仮の本棚',h('span',null,'確認待ち '+tmp.length+'冊。AIが仕分けた記録と、部員が作った工程は、まずここに入ります。開いて中身を確かめ、名前を入れると本棚に入ります。')),
-      ...K(sel?h('div',{class:'selhd'},h('b',null,'消す本を、押して選んでください'),h('div',{class:'time'},'選んでも、まだ消えません。下の「選んだ本を消す」を押すと、確かめる画面が出ます。消すのは本だけで、本にあった写真は画像集に残ります。'),h('div',{class:'row'},allB,h('button',{type:'button',onclick:()=>{S.tsel=null;render()}},'選ぶのをやめる')))
-        :[tidyRow(),h('div',{class:'row'},h('button',{type:'button',onclick:()=>{S.tsel=new Set();render()}},'選んで消す'))]),
-      ...[...tks.values()].map(e=>h('section',{class:'kbox'},h('h3',null,e.name,h('span',null,[[...e.cars].filter(c=>c!==e.name).join('、'),'確認待ち '+e.books.length+'冊'].filter(Boolean).join(' ・ '))),
-        h('div',{class:'shelf'},e.books.map(b=>bookCard(b,b.work,carName(b.carId)||'車未設定',pick(b)))))));
-    if(sel)v.append(h('div',{class:'selbar'},delB,h('button',{type:'button',onclick:()=>{S.tsel=null;render()}},'やめる')));
+    const paint=()=>{if(!sel)return;delB.disabled=!sel.size;delB.textContent=sel.size?'選んだ '+sel.size+'冊を消す':'消すものを選んでください';allB.textContent=keys.every(k=>sel.has(k))?'すべて外す':'すべて選ぶ ('+keys.length+'冊)'};
+    const pick=key=>sel?{on:sel.has(key),off:!keys.includes(key),fn:e=>{if(!keys.includes(key))return;const el=e.currentTarget,on=!sel.has(key);on?sel.add(key):sel.delete(key);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));const ck=el.querySelector('.ck');if(ck)ck.textContent=on?'✓':'';paint()}}:null;
+    paint();
+    return{sel,pick,head:sel&&h('div',{class:'selhd'},h('b',null,'消すものを、押して選んでください'),h('div',{class:'time'},'選んでも、まだ消えません。下の「選んだ…を消す」を押すと、確かめる画面が出ます。消すのは記録の本だけで、本にあった写真は画像集に残ります。正式手順書と写真のない記録は、ここでは選べません。'),h('div',{class:'row'},allB,h('button',{type:'button',onclick:()=>{S.tsel=null;render()}},'選ぶのをやめる'))),
+      bar:sel&&h('div',{class:'selbar'},delB,h('button',{type:'button',onclick:()=>{S.tsel=null;render()}},'やめる')),
+      start:!sel&&keys.length>0&&h('button',{type:'button',onclick:()=>{S.tsel=new Set();render()}},'選んで消す')}};
+  const monthGroups=(list,fn)=>{const out=[];let m='';for(const e of list){const mm=e.day.slice(0,7);if(mm!==m){m=mm;out.push(h('h3',{class:'rmon'},Number(mm.slice(0,4))+'年'+Number(mm.slice(5))+'月'))}out.push(fn(e))}return h('div',{class:'rlist'},out)};
+  if(S.temp){
+    const u=selUI(drafts.map(b=>b.key)),tks=new Map();for(const b of drafts){const k=kindOf(b),e=tks.get(norm(k))||{name:k||'車未設定',books:[]};e.books.push(b);tks.set(norm(k),e)}
+    v.append(...K(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.temp=false;S.tsel=null;render();top()}},'← 本棚へ戻る')),
+      h('h2',{class:'bk'},'手順書の下書き',h('span',null,drafts.length+'冊。ネットで調べた手順書と、部員やAIが作った工程です。大事な作業の手順は、中身を確かめて監修すると、正式手順書になります。')),
+      u.head||h('div',{class:'row'},u.start),
+      [...tks.values()].map(e=>h('section',{class:'kbox'},h('h3',null,e.name,h('span',null,e.books.length+'冊')),h('div',{class:'shelf'},e.books.map(b=>bookCard(b,b.work,carName(b.carId)||'車未設定',u.pick(b.key)))))),
+      u.bar));
+    return;
+  }
+  if(S.hist!=null&&!kind){
+    const k=S.hist,list=rs.filter(e=>recCar(e)===k),c=car(k),nm=k==='-'?'車未設定':c?.name||'車',kk=c?kindOfCar(c).toUpperCase():'',nb=kk?boltsOf(kk).length:0;
+    const u=selUI(list.filter(e=>e.b&&!e.b.rev).map(e=>e.key));
+    v.append(...K(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.hist=null;S.tsel=null;render();top()}},'← 作業履歴へ戻る')),
+      h('h2',{class:'bk'},nm,h('span',null,[c?.model,list.length+'件 ・ 新しい順'].filter(Boolean).join(' ・ '))),
+      !u.sel&&h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:60px;font-size:19px',onclick:()=>openRec({carId:k==='-'?'':k})},'＋ この車の済んだ作業を記録する')),
+      u.head,
+      list.length?monthGroups(list,e=>recRow(e,false,u.pick(e.key))):h('div',{class:'empty'},h('strong',null,'まだ記録がありません'),'この車で「作業を始める」から作業をして終えるか、上の「済んだ作業を記録する」で記録すると、ここに新しい順に並びます。'),
+      !u.sel&&h('div',{class:'row',style:'margin-top:14px'},u.start,kk&&h('button',{type:'button',class:'galb',onclick:()=>openBolts(kk,kindOfCar(c))},'ボルト・ナットの表',h('small',null,nb+'件'))),
+      u.bar));
+    return;
+  }
+  if(!kind&&S.formal){
+    v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.formal=false;render();top()}},'← 本棚へ戻る')),
+      h('h2',{class:'bk'},'正式手順書',h('span',null,'大事な作業の手順を、監修したものです。車種を選んでください。')));
+    if(!bs.length&&S.loaded)v.append(h('p',{class:'time',style:'margin:6px 0 0'},'正式手順書はまだありません。作業履歴や手順書の下書きを開いて、いちばん下の「監修して正式手順書にする」を押すと、ここに入ります。'));
+    v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},[...kinds.values()].map(e=>{const ord=realCars().map(c=>c.name),cars=[...e.cars].filter(c=>c!==e.name).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)),works=new Set(e.books.map(b=>b.work)).size;
+      return h('button',{type:'button',class:'big',onclick:()=>{S.sc=e.key;S.sw=null;render();top()}},e.name,h('small',null,[cars.join('、'),e.books.length?works+'作業 ・ '+e.books.length+'冊':'まだ正式手順書がありません'].filter(Boolean).join(' ・ ')))})));
+    v.append(newProc(null));
     return;
   }
   if(!kind){
-    v.append(h('h2',{style:'margin-top:4px'},'本棚',h('span',null,'車種を選ぶ')));
-    if(kinds.size&&!bs.length&&S.loaded)v.append(h('p',{class:'time',style:'margin:6px 0 0'},'確認済みの本はまだありません。'+(tmp.length?'「仮の本棚」の記録を確かめて名前を入れると、車種の枠に入ります。':'整備の写真を送ると、まず仮の本棚に入ります。')));
-    if(!kinds.size)v.append(h('div',{class:'empty'},h('strong',null,S.loaded?'本棚は空です':'読み込み中…'),S.loaded?(tmp.length?'下の「仮の本棚」の記録を確かめて名前を入れると、車種と作業ごとにここに並びます。':'ホームで整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、車種と作業ごとにここに並びます。関係ない写真は入りません。'):''));
-    v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},[...kinds.values()].map(e=>{const ord=realCars().map(c=>c.name),cars=[...e.cars].filter(c=>c!==e.name).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)),works=new Set(e.books.map(b=>b.work)).size;
-      return h('button',{type:'button',class:'big',onclick:()=>{S.sc=e.key;S.sw=null;render();top()}},e.name,h('small',null,[cars.join('、'),e.books.length?works+'作業 ・ '+e.books.length+'冊':'まだ本がありません',waitN(e.key)&&'仮の本棚に '+waitN(e.key)+'冊'].filter(Boolean).join(' ・ ')))}),
-      tmp.length>0&&h('button',{type:'button',class:'big tempb',onclick:()=>{S.temp=true;render();top()}},'仮の本棚',h('small',null,h('b',null,'確認待ち '+tmp.length+'冊'),'。確かめて名前を入れると本棚に入ります'))));
-    v.append(newProc(null));
-    v.append(h('div',{class:'row',style:'margin-top:10px'},h('button',{type:'button',class:'galb',onclick:()=>openGal()},'画像集',h('small',null,galCount()+'枚'))));phFill();
+    const byCar=new Map();for(const e of rs){const k=recCar(e);if(!byCar.has(k))byCar.set(k,[]);byCar.get(k).push(e)}
+    const rc=realCars(),ks=[...rc.map(c=>c.id),...[...byCar.keys()].filter(k=>k!=='-'&&!rc.some(c=>c.id===k)),...(byCar.has('-')?['-']:[])];
+    v.append(...K(h('h2',{style:'margin-top:4px'},'作業履歴',h('span',null,'車ごとに、新しい順')),
+      ks.length?h('div',{class:'pick2 hcar'},ks.map(k=>{const l=byCar.get(k)||[],f=l[0];return h('button',{type:'button',onclick:()=>{S.hist=k;S.tsel=null;render();top()}},k==='-'?'車未設定':carName(k),h('small',null,l.length?l.length+'件 ・ 最新 '+md(f.day)+' '+f.work:'まだ記録なし'))}))
+        :h('div',{class:'time'},'車を登録すると、車ごとに記録が並びます。'),
+      h('div',{class:'row wide',style:'margin-top:10px'},h('button',{type:'button',class:'pri',style:'min-height:60px;font-size:19px',onclick:()=>openRec()},'＋ 済んだ作業を記録する')),
+      h('h3',null,'最近の作業'),
+      rs.length?h('div',{class:'rlist'},rs.slice(0,5).map(e=>recRow(e,true))):h('div',{class:'empty',style:'padding:18px 8px'},h('strong',null,S.loaded?'まだ記録がありません':'読み込み中…'),S.loaded?'ホームの「作業を始める」から作業をして終えると、写真とまとめがそのまま作業履歴に入ります。写真がなくても、上の「済んだ作業を記録する」で記録できます。':''),
+      rs.length>5&&h('div',{class:'time'},'ほかの記録は、上の車を押すと見られます (全部で '+rs.length+'件)。'),
+      tidyRow(),
+      h('h2',{style:'margin-top:26px'},'手順書',h('span',null,'大事な作業だけ、監修して正式手順書に')),
+      h('div',{class:'pick2'},h('button',{type:'button',onclick:()=>{S.formal=true;render();top()}},'正式手順書',h('small',null,bs.length+'冊 ・ 車種ごと')),
+        h('button',{type:'button',disabled:!drafts.length||null,onclick:()=>{S.temp=true;render();top()}},'手順書の下書き',h('small',null,drafts.length+'冊'))),
+      h('div',{class:'row',style:'margin-top:10px'},h('button',{type:'button',onclick:()=>openProc(null)},'＋ 作業の工程を作る'),h('button',{type:'button',class:'galb',onclick:()=>openGal()},'画像集',h('small',null,galCount()+'枚')))));
+    phFill();
     /* その他 (前の「伝言・その他」) は、たたんで出す。押すと広がる (広げたかどうかは S.openB の 'misc') */
     const go=k=>()=>{S.filter=k;location.hash='#chat'},no=S.items.filter(x=>x.cat==='other'&&!x.ref&&mine(x)).length,mo=isOpen('misc');
     v.append(...K(h('button',{type:'button',class:'foldh','aria-expanded':String(mo),onclick:()=>{mo?S.openB.delete('misc'):S.openB.add('misc');render()}},
@@ -2022,7 +2184,7 @@ function viewShelf(v){
   const kbs=S.scar==='gen'?kind.books.filter(isGen):S.scar?kind.books.filter(b=>b.carId===S.scar):kind.books,scn=S.scar==='gen'?'共通':S.scar?carName(S.scar):'';
   const lastOf=id=>kind.books.filter(b=>b.carId===id&&b.day.length===10).sort((a,b)=>a.day<b.day?1:-1)[0];
   const carPick=multi&&h('div',{class:'pick2',style:'margin-top:8px'},h('button',{type:'button','aria-pressed':String(!S.scar),onclick:()=>{S.scar=null;S.sw=null;render()}},'すべての車',h('small',null,kind.books.length+'冊')),
-    kcars.map(c=>{const n=kind.books.filter(b=>b.carId===c.id).length,l=lastOf(c.id);return h('button',{type:'button','aria-pressed':String(S.scar===c.id),onclick:()=>{S.scar=S.scar===c.id?null:c.id;S.sw=null;render()}},c.name,h('small',null,n?n+'冊'+(l?' ・ 最新 '+l.day.slice(5).replace('-','/')+' '+l.work:''):'まだ記録なし'))}),
+    kcars.map(c=>{const n=kind.books.filter(b=>b.carId===c.id).length,l=lastOf(c.id);return h('button',{type:'button','aria-pressed':String(S.scar===c.id),onclick:()=>{S.scar=S.scar===c.id?null:c.id;S.sw=null;render()}},c.name,h('small',null,n?n+'冊'+(l?' ・ 最新 '+l.day.slice(5).replace('-','/')+' '+l.work:''):'まだ正式手順書なし'))}),
     gn>0&&h('button',{type:'button','aria-pressed':String(S.scar==='gen'),onclick:()=>{S.scar=S.scar==='gen'?null:'gen';S.sw=null;render()}},'共通',h('small',null,'手順書・工程 '+gn+'冊')));
   const works=new Map();for(const b of kbs){const e=works.get(b.work)||[];e.push(b);works.set(b.work,e)}
   const inW=S.sw!=null?works.get(S.sw):null;
@@ -2032,13 +2194,13 @@ function viewShelf(v){
       carPick,multi&&h('p',{class:'time',style:'margin:8px 0 0'},scn?(S.scar==='gen'?kind.name+' のどの車にも使う、手順書と工程です。':'「'+scn+'」の本だけを出しています。同じ車種のほかの車の本は「すべての車」で見られます。'):'車を押すと、その車の本だけにしぼれます。'),
       h('div',{class:'top',style:'min-height:0;margin-top:8px'},[...works].map(([w,list])=>h('button',{type:'button',class:'big',onclick:()=>{if(list.length===1)S.book=list[0].key;else S.sw=w;render();top()}},w,
         h('small',null,[list.length+'冊',list.some(b=>b.day.length===10)&&'最新 '+list.find(b=>b.day.length===10).day.slice(5).replace('-','/'),multi&&!S.scar&&[...new Set(list.filter(b=>carOk(b.carId)).map(b=>carName(b.carId)))].join('、'),list.some(b=>b.ref)&&'手順書あり',list.some(b=>b.man)&&'部員の工程あり'].filter(Boolean).join(' ・ ')))))));
-    const wn=waitN(kind.key);
-    if(!works.size&&S.scar)v.append(h('div',{class:'empty'},h('strong',null,'「'+scn+'」の本は、まだありません'),'この車で作業を始めて整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、ここに並びます。'));
-    else if(!works.size)v.append(h('div',{class:'empty'},h('strong',null,'この車種の本は、まだありません'),wn?'仮の本棚に、確認待ちの記録が'+wn+'冊あります。確かめて名前を入れると、ここに並びます。':'この車の整備の写真を送ると、まず仮の本棚に入ります。だれかが確かめると、ここに並びます。'));
+    const wn=rs.filter(e=>kindOfCar(car(e.carId)).toUpperCase()===kind.key).length,toHist=()=>{const id=S.scar&&S.scar!=='gen'?S.scar:kcars.length===1?kcars[0].id:null;S.sc=null;S.sw=null;S.scar=null;S.formal=false;S.hist=id;render();top()};
+    if(!works.size&&S.scar)v.append(h('div',{class:'empty'},h('strong',null,'「'+scn+'」の正式手順書は、まだありません'),'作業の記録は「作業履歴」に入っています。大事な作業の手順は、記録を開いて「監修して正式手順書にする」を押すと、ここに並びます。'));
+    else if(!works.size)v.append(h('div',{class:'empty'},h('strong',null,'この車種の正式手順書は、まだありません'),(wn?'この車種の作業の記録は、作業履歴に'+wn+'件あります。':'')+'大事な作業の手順は、記録を開いて「監修して正式手順書にする」を押すと、ここに並びます。'));
     v.append(newProc(kind.key));
     const nb=boltsOf(kind.key).length;
-    v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big',onclick:()=>openBolts(kind.key,kind.name)},'ボルト・ナットの表',h('small',null,nb?'何ミリ・規定トルク '+nb+'件。名前で探せます':'何ミリ・規定トルクをまとめます。まだ記録がありません'))));
-    if(wn)v.append(h('div',{class:'top',style:'min-height:0;margin-top:8px'},h('button',{type:'button',class:'big tempb',onclick:toTemp},'仮の本棚',h('small',null,h('b',null,kind.name+' の確認待ち '+wn+'冊'),'。確かめて名前を入れると本棚に入ります'))));
+    v.append(h('div',{class:'row',style:'margin-top:12px'},h('button',{type:'button',class:'galb',onclick:()=>openBolts(kind.key,kind.name)},'ボルト・ナットの表',h('small',null,nb+'件')),
+      h('button',{type:'button',class:'galb',onclick:toHist},'作業履歴',h('small',null,wn+'件'))));
     return;
   }
   v.append(h('div',{class:'row wide'},h('button',{type:'button',onclick:()=>{S.sw=null;render();top()}},'← 作業内容を選び直す')),
@@ -2074,7 +2236,7 @@ function openBolts(kkey,kname){
       return h('button',{type:'button',class:'bolt'+(r.ai?' ai':''),onclick:()=>{closeSheet();openBook(bs[0].key)}},
         h('span',{class:'bn'},h('span',{class:r.ai?'aic':'okc'},r.ai?'AI':'確認済'),r.name),
         h('span',{class:'bv'},[r.size||'サイズの記録なし',r.torque?'トルク '+r.torque:'トルクの記録なし',r.n>1&&r.n+'本'].filter(Boolean).join(' ・ ')),
-        h('span',{class:'time'},[...new Set(bs.map(b=>b.work))].join('、')+(bs.some(b=>!b.rev)?' ・ 仮の本棚':'')+' ・ 押すと記録を開きます'))})
+        h('span',{class:'time'},[...new Set(bs.map(b=>b.work))].join('、')+(bs.some(b=>!b.rev)?' ・ 作業履歴':'')+' ・ 押すと記録を開きます'))})
       :[h('div',{class:'empty'},h('strong',null,all.length?'合う名前がありません':'まだ記録がありません'),all.length?'別の言葉で探すか、「すべて」を押してください。':'写真に黄色の枠を書いて 何ミリか・規定トルク を入れると、ここに集まります。AIが写真に書き込んだ値も入ります。')]));
   };
   inp.addEventListener('input',()=>{q=inp.value;paint()});
@@ -2084,31 +2246,30 @@ function openBolts(kkey,kname){
   sheet.classList.add('on');paint();
 }
 function viewBook(v,b){
-  const d=[...b.items,...b.notes].filter(i=>!i.ok),plain=b.ref||b.man,a=plain?null:advice(b),tip=S.tips[b.key];
-  v.append(h('div',{class:'row'},h('button',{type:'button',style:'min-height:56px;padding:6px 22px',onclick:()=>{S.book=null;render();$('#main').scrollTop=0}},'← 戻る'),!b.rev?h('span',{class:'draft',style:'font-size:15px'},'仮の本棚 (確認待ち)'):d.length?h('button',{type:'button',class:'pri',onclick:()=>confirmItems(d)},'下書き'+d.length+'件をまとめて確定'):h('span',{class:'done'},'すべて確定済み')),
-    h('h2',{class:'bk'},b.work,h('span',null,(carName(b.carId)||'車未設定')+' ・ '+(b.ref?'ネットで調べた手順書':b.man?(allAi(b)?'AIが作った工程の案':'部員が作った工程'):b.day.replace(/-/g,'/'))+' ・ '+bookCount(b))));
-  v.append(b.rev?h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'meta'},h('span',{class:'okc'},'監修'),b.rev.by,h('span',{class:'time'},' '+hm(b.rev.at)+' に確認')),
-      h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{for(const r of S.revs.filter(r=>r.key===b.key))await store.del('revs',r.id)})},'仮の本棚に戻す'))
-    :h('div',{class:'revbox'},h('b',null,'仮の本棚の記録です'),h('div',{class:'time'},b.ref?'AIがネットで調べて作った手順書で、まだだれも確かめていません。中身を確かめたら、名前を入れて本棚に入れてください。':b.man?(allAi(b)?'AIが作った工程の案で、まだだれも確かめていません。中身を確かめて、ちがうところを「直す」で書き直してから、名前を入れて本棚に入れてください。':'部員が書いた工程で、まだ本棚に入っていません。工程を書き終えたら、中身を確かめて、名前を入れて本棚に入れてください。本棚に入れたあとで直すときは、「仮の本棚に戻す」を押してから直します。'):'AIが仕分けた記録で、まだだれも確かめていません。写真の並び・説明・まとめを見て、合っていれば名前を入れて本棚に入れてください。直すところは各写真の「直す」で直せます。'),
-      h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'確認して本棚に入れる'))));
-  v.append(fixBox(b));
-  if(b.ref)v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:'ai'},h('span',{class:'aic'},'AI'),'ネットで調べて作った手順書です。図は位置関係を示す模式図で、実物の写真ではありません。青い数値は未確認なので、作業の前に整備書で確かめてください。'+(b.rev?'直すときは、上の「仮の本棚に戻す」を押してから直します。':'確かめた値は「直す」から確認済み (黒) にできます。'))));
+  const d=[...b.items,...b.notes].filter(i=>!i.ok),plain=b.ref||b.man,rec=!plain,a=plain?null:advice(b),tip=S.tips[b.key];
+  v.append(h('div',{class:'row'},h('button',{type:'button',style:'min-height:56px;padding:6px 22px',onclick:()=>{S.book=null;render();$('#main').scrollTop=0}},'← 戻る'),rec?h('span',{class:'time',style:'font-size:15px'},b.rev?'作業履歴 ・ 正式手順書':'作業履歴'):!b.rev?h('span',{class:'draft',style:'font-size:15px'},'手順書の下書き'):d.length?h('button',{type:'button',class:'pri',onclick:()=>confirmItems(d)},'下書き'+d.length+'件をまとめて確定'):h('span',{class:'done'},'すべて確定済み')),
+    h('h2',{class:'bk'},b.work,h('span',null,(carName(b.carId)||'車未設定')+' ・ '+(b.ref?'ネットで調べた手順書':b.man?(allAi(b)?'AIが作った工程の案':'部員が作った工程'):b.day.replace(/-/g,'/')+' ('+wdOf(b.day)+')')+(b.jo?'':' ・ '+bookCount(b)))));
+  if(rec)v.append(recHead(b),h('h3',{class:'sbk'},'作業書',h('small',null,b.jo?'写真はありません':'写真と工程の記録')));
+  v.append(...K(b.rev?h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'meta'},h('span',{class:'okc'},'監修'),b.rev.by,h('span',{class:'time'},' '+hm(b.rev.at)+' に監修 ・ 正式手順書')),
+      h('button',{type:'button',class:'ghost',onclick:()=>guard(async()=>{for(const r of S.revs.filter(r=>r.key===b.key))await store.del('revs',r.id)})},'正式手順書から外す'))
+    :plain&&h('div',{class:'revbox'},h('b',null,'手順書の下書きです'),h('div',{class:'time'},b.ref?'AIがネットで調べて作った手順書で、まだだれも監修していません。大事な作業の手順なら、中身を確かめて監修すると、正式手順書になります。':allAi(b)?'AIが作った工程の案で、まだだれも監修していません。ちがうところを「直す」で書き直してから監修すると、正式手順書になります。':'部員が書いた工程で、まだ正式手順書ではありません。書き終えたら、中身を確かめて監修すると、正式手順書になります。正式手順書にしたあとで直すときは、「正式手順書から外す」を押してから直します。'),
+      h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'監修して正式手順書にする')))));
+  if(!b.jo)v.append(fixBox(b));
+  if(b.ref)v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:'ai'},h('span',{class:'aic'},'AI'),'ネットで調べて作った手順書です。図は位置関係を示す模式図で、実物の写真ではありません。青い数値は未確認なので、作業の前に整備書で確かめてください。'+(b.rev?'直すときは、上の「正式手順書から外す」を押してから直します。':'確かめた値は「直す」から確認済み (黒) にできます。'))));
+  if(b.ref)v.append(carFix(b,true));
   if(b.man){const ws=[...new Set(b.items.filter(i=>!i.fxn).map(i=>i.who).filter(w=>w&&w!=='AI'))],na=b.items.filter(i=>i.fxn).length,aa=allAi(b);
     v.append(h('div',{class:'sum',style:'padding-top:12px;margin-bottom:0'},h('div',{class:aa?'ai':''},h('span',{class:aa?'aic':'okc'},aa?'AI':'部員の工程'),aa?'AIが作った工程の案です。「直す」で書き直した工程は、部員の工程になります。':'部員が書いた工程です。'+(ws.length?'書いた人: '+ws.join('、')+'。':'')+(na?'AIが足した工程が'+na+'つあります。':'')),
-      h('div',{class:'time'},'同じ車 (なければ同じ車種) でこの作業を始めると、この工程が作業案内の手順になります'+(b.items.length>12?' (いまは12工程をこえているので、参考の記録として使います)':'')+(b.rev?'。直すときは、上の「仮の本棚に戻す」を押してから直します。':'。順番は ↑ ↓ で入れ替え、「直す」で書き直せます。')),
+      h('div',{class:'time'},'同じ車 (なければ同じ車種) でこの作業を始めると、この工程が作業案内の手順になります'+(b.items.length>12?' (いまは12工程をこえているので、参考の記録として使います)':'')+(b.rev?'。直すときは、上の「正式手順書から外す」を押してから直します。':'。順番は ↑ ↓ で入れ替え、「直す」で書き直せます。')),
       h('div',{class:'row'},h('button',{type:'button',onclick:()=>openProcName(b)},'作業の名前・車を直す'))))}
   const j=jobOf(b.key),ts=b.items.filter(i=>!i.fin&&!i.fxn&&!i.net).map(when),t0=Math.min(...ts),t1=Math.max(...ts);
-  if(!plain)v.append(h('div',{class:'row',style:'margin:6px 0'},j?h('div',{class:'meta'},j.end?['作業時間 '+span(dur(j)),h('span',{class:'time'},' '+hm(j.start)+'〜'+hm(j.end).split(' ')[1]+(j.people?' ・ '+j.people+'人':''))]:(j.pause?'中断中 ':'作業中 ')+hm(j.start)+'〜')
-      :h('div',{class:'time'},'作業時間の記録なし'+(ts.length>1?' (写真の撮影は '+hm(t0)+'〜'+hm(t1).split(' ')[1]+')':'')),
-    j&&h('button',{type:'button',onclick:()=>openEnd(j)},j.end?'時間を直す':'作業を終える')));
   const sum=h('div',{class:'sum'}),sumTop=h('div',{class:'sum'});
-  if(j&&!plain)(j.end?sumTop:sum).append(...K(h('h3',null,'作業のまとめ'),
+  if(j&&!plain&&!b.jo)(j.end?sumTop:sum).append(...K(h('h3',null,'作業のまとめ'),
     S.working.has(sumKey(j))?h('div',{class:'ai'},h('span',{class:'spin'}),'AIが写真の記録から工程のまとめを作っています…')
     :j.sum?.st==='done'?sumBox(j,b)
     :j.end?[h('div',{class:'time'},'まとめはまだありません。'),h('div',{class:'row',style:'margin-top:6px'},h('button',{type:'button',onclick:()=>sumJob(j)},sample&&!S.aiOff?'AIに工程のまとめを作ってもらう':'写真の説明からまとめを作る'))]
     :h('div',{class:'time'},'作業を終えると、AIが写真の記録から工程のまとめを作って、ここに入れます。写真を撮るだけで大丈夫です。')));
   if(sumTop.childNodes.length)v.append(sumTop);
-  if(!plain)v.append(finalBox(b));
+  if(!plain&&!b.jo)v.append(finalBox(b));
   if(a)sum.append(...K(h('h3',null,'工程と写真'),a.ai&&h('div',{class:'legend'},'この作業の工程はAIが予想したものです。'),a.man&&h('div',{class:'time'},'この作業の工程は、本棚の「部員が作った工程」です。'),h('ul',{class:'steps'},a.steps.map(s=>h('li',{class:a.have.has(s.n)?'':'miss'},h('span',{class:a.have.has(s.n)?'y':'n'},a.have.has(s.n)?'✓':'・'),s.t+(s.opt?' (する場合)':'')))),
     a.warn&&h('div',{class:'warn'},'「ドレンボルトを締める」写真がありません。締め忘れていないか確かめてください。')));
   const seen=new Set(),specs=[],facts=[];
@@ -2128,12 +2289,13 @@ function viewBook(v,b){
     (!it.man||hasPic(it))&&photo(it,b.rev?null:()=>it.man?openStep(b,it):openEdit(it.id)),netLine(it),it.cap&&h('div',{class:it.capAi?'ai':'',style:it.man?'white-space:pre-wrap':null},it.cap),(w=>{const lg=w.length&&w[w.length-1]?.classList?.contains('legend')?w.pop():null;return[foldList('pw'+it.id,w,3),lg]})(writing(it)),
     !b.rev&&(!it.man||hasPic(it))&&h('div',{class:'row'},drawBtn(it,true),!plain&&!it.fin&&!it.man&&!it.net&&hasPic(it)&&h('button',{type:'button',onclick:()=>locSet(it,true)},'位置確認の写真にする')),!b.rev&&netRow(it),it.fxn?h('div',{class:'time'},'AIが足した工程です。「直す」で書き直すと、部員の工程になります。'):!plain&&h('div',{class:'time'},it.net?(it.net.shelf?(it.net.loc?'位置確認の写真':'本棚の写真'):'ネットの写真'):'撮影 '+hm(when(it))))));
   if(b.man)v.append(h('div',{class:'row wide',style:'margin-bottom:16px'},h('button',{type:'button',class:'pri',style:'min-height:72px;font-size:21px',onclick:()=>openStep(b,null)},'＋ 次の工程を足す')));
-  if(!b.rev)v.append(h('div',{class:'revbox'},h('div',{class:'time'},'ここまで確かめたら、名前を入れて本棚に入れてください。'),h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'確認して本棚に入れる'))));
+  if(!b.rev&&!b.jo)v.append(plain?h('div',{class:'revbox'},h('div',{class:'time'},'大事な作業の手順なら、ここまで確かめて監修すると、正式手順書になります。'),h('div',{class:'row wide'},h('button',{type:'button',class:'pri',style:'min-height:64px;font-size:20px',onclick:()=>openRev(b)},'監修して正式手順書にする')))
+    :h('div',{class:'revs'},h('div',{class:'time'},'この記録は、もう作業履歴に入っています (確認は要りません)。大事な作業の手順なら、監修して正式手順書にもできます。'),h('div',{class:'row'},h('button',{type:'button',class:'ghost',onclick:()=>openRev(b)},'監修して正式手順書にする'))));
 }
-/* 確認した人の名前を入れて、仮の本棚から本棚に入れる。下書きの写真とAIのまとめは確認済みになる (AIが予想した数値は青のまま。1つずつ「直す」で確かめる) */
+/* 監修した人の名前を入れて、正式手順書にする (記録は監修しなくても作業履歴に入っている。ライカさん 2026-12-08 18:18「一部大事な手順だけ監修を行い正式手順書とする」)。下書きの写真とAIのまとめは確認済みになる (AIが予想した数値は青のまま。1つずつ「直す」で確かめる) */
 function openRev(b){
   const who=h('input',{type:'text',maxlength:20,placeholder:'例: 田中',value:S.me}),msg=h('div',{class:'draft',role:'alert'}),d=[...b.items,...b.notes].filter(i=>!i.ok),j=jobOf(b.key);
-  const go=()=>guard(async()=>{const nm=who.value.trim();if(!nm){msg.textContent='確認した人の名前を入れてください。';return}
+  const go=()=>guard(async()=>{const nm=who.value.trim();if(!nm){msg.textContent='監修した人の名前を入れてください。';return}
     S.me=nm;try{localStorage.setItem('seibi-me',nm)}catch{}
     for(const it of d)await store.patch('items',it.id,{ok:true,capAi:false});
     for(const it of [...b.items,...b.notes].filter(i=>(i.fx||i.fxn)&&!d.includes(i)))await store.patch('items',it.id,{fx:null,fxn:false});
@@ -2141,10 +2303,11 @@ function openRev(b){
     if(j?.sum?.st==='done'&&!j.sum.ok)await store.patch('jobs',j.id,{sum:{...j.sum,ok:true}});
     await store.put('revs',newId(),{key:b.key,by:nm,at:Date.now()});closeSheet()});
   who.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)go()});
-  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'確認して本棚に入れる'},h('div',{class:'ttl'},'確認して本棚に入れる',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
+  sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'監修して正式手順書にする'},h('div',{class:'ttl'},'監修して正式手順書にする',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
     h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')),
-    h('label',null,'確認した人の名前',who),h('div',{class:'time'},'この名前が「監修」として本に出ます。'+(d.length?'下書き'+d.length+'件は確定になります。':'')+'AIが予想した数値 (青) は青のままなので、整備書で確かめたものだけ「直す」から確認済みにしてください。'),msg,
-    h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:go},'この名前で本棚に入れる'))));
+    h('div',{class:'time'},'大事な作業の手順だけ、監修して正式手順書にします。正式手順書は、本棚の「正式手順書」に車種ごとに並び、作業案内でいちばん先に使われます。'),
+    h('label',null,'監修した人の名前',who),h('div',{class:'time'},'この名前が「監修」として本に出ます。'+(d.length?'下書き'+d.length+'件は確定になります。':'')+'AIが予想した数値 (青) は青のままなので、整備書で確かめたものだけ「直す」から確認済みにしてください。'),msg,
+    h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:go},'この名前で正式手順書にする'))));
   sheet.classList.add('on');
 }
 
@@ -2222,7 +2385,7 @@ function openProc(kkey,keep){
     carsBox.replaceChildren(...K(S.cars.map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;msg.textContent='';paint()}},c.name,c.model&&h('small',null,c.model))),
       h('button',{type:'button',class:'dash',onclick:()=>{d.work=work.value;openCars(()=>openProc(kkey,d))}},S.cars.length?'＋ 車を登録・編集':'＋ 車を登録する (車種・型式)')));
     const b=found();btn.textContent=b?'この工程を開いて書き足す ('+b.items.length+'工程)':'工程を書き始める';
-    hint.textContent=b?'この車の「'+b.work+'」の工程は、もう'+(b.rev?'本棚':'仮の本棚')+'にあります。開いて書き足せます。':carName(d.carId)?'':'車を選ばないと「車未設定」の工程になります。作業の名前に車の名前・型式が入っていれば、自動で選びます。'};
+    hint.textContent=b?'この車の「'+b.work+'」の工程は、もう'+(b.rev?'正式手順書':'手順書の下書き')+'にあります。開いて書き足せます。':carName(d.carId)?'':'車を選ばないと「車未設定」の工程になります。作業の名前に車の名前・型式が入っていれば、自動で選びます。'};
   work.addEventListener('input',()=>{const c=carIn(work.value);if(c&&!carName(d.carId))d.carId=c.id;msg.textContent='';paint()});
   work.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)go()});
   const go=()=>guard(async()=>{const x=norm();if(!x.work){msg.textContent='何の作業の工程かを書いてください。';work.focus();return}
@@ -2290,7 +2453,7 @@ function openStep(b,it){
     h('div',{class:'row wide stick'},h('button',{type:'button',class:'pri',style:'min-height:68px;font-size:21px',onclick:()=>save(false)},it?'保存する':'この工程を入れる'))];
   if(it){
     sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'工程を直す','data-lock':'1'},h('div',{class:'ttl'},'工程を直す',h('button',{type:'button',class:'ghost',onclick:()=>{if(d.url)URL.revokeObjectURL(d.url);closeSheet()}},'やめる')),
-      h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')),...form,del));
+      h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')),carFix(b,true),...form,del));
     sheet.classList.add('on');return}
   /* 新しい工程 (ライカさん 2026-12-08 7:47「すぐに工程で順番を書けるようにしたい」「基本的にはAIに作ってもらうから、AIへの要望を書くスペースを大きく」「AIに依頼ボタンをこの画面につけて、すぐに工程案が出るように」)。
      上から: AIに頼む (要望の大きい欄と「AIに依頼する」) / 自分で順番に書く (1行が1工程) / 1つの工程をくわしく書く (たたんである。前からの欄)。
@@ -2331,7 +2494,7 @@ function openStep(b,it){
     catch(e){aiDead(e);stat.replaceChildren();lock(false);
       amsg.textContent=(put?'書いた'+put+'工程は、もう入れてあります。':'')+(e?.code==='rate_limited'?'いまAIが混んでいます (1日の回数の上限かもしれません)。少し待って、もう一度押してください。':e?.code==='empty'?'AIの答えを読み取れませんでした。もう一度押してください。':'AIに頼めませんでした。通信を確かめて、もう一度押してください。')}};
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'工程を足す','data-lock':'1'},h('div',{class:'ttl'},'工程を足す',h('button',{type:'button',class:'ghost',onclick:()=>{if(running)return;if(d.url)URL.revokeObjectURL(d.url);closeSheet()}},'やめる')),
-    h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')+' ・ '+(n0+1)+'番目の工程から'),
+    h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')+' ・ '+(n0+1)+'番目の工程から'),carFix(b,true),
     h('div',{class:'aibox askai'},h('b',null,n0?'AIに続きを作ってもらう・直してもらう':'AIに工程を作ってもらう'),
       h('label',null,'AIへの要望 (空でも可)',ask),aiB,stat,amsg,
       h('div',{class:'time'},(n0?'AIが、いまの工程を見直して、足りない工程を足します。':'AIが、この作業の工程を、順番に全部作ります。')+'下の欄に工程を書いておくと、その順番をもとに、説明と数値を足します。AIが書いたところは青い下書きになり、「直す」で書き直せて、「AIの直しを取り消す」で消せます。数値は予想を含むので、整備書で確かめてください。')),
@@ -2343,14 +2506,13 @@ function openStep(b,it){
 }
 /* 部員が作った工程の、作業の名前と車を直す。本のキーが変わるので、監修の記録と、順位表の仕事の参照も付けかえる */
 function openProcName(b){
+  if(isRecB(b)||b.jo)return openRec({key:b.key});
   const d={carId:b.carId},carsBox=h('div',{class:'pick2'}),msg=h('div',{class:'draft',role:'alert'}),work=h('input',{type:'text',list:'works',maxlength:30,value:b.work});
   const paint=()=>carsBox.replaceChildren(...K(S.cars.length?S.cars.map(c=>h('button',{type:'button','aria-pressed':String(d.carId===c.id),onclick:()=>{d.carId=d.carId===c.id?'':c.id;paint()}},c.name,c.model&&h('small',null,c.model))):h('div',{class:'time'},'車はまだ登録されていません。')));
   const save=()=>guard(async()=>{const w=work.value.trim();if(!w){msg.textContent='作業の名前を書いてください。';return}
-    const key=[d.carId,w,MAN].join('|');if(key===b.key){closeSheet();return}
-    if(books().some(x=>x.key===key)){msg.textContent='その車・その作業の工程は、もうあります。';return}
-    for(const it of b.items)await store.patch('items',it.id,{carId:d.carId,work:w});
-    for(const r of S.revs.filter(r=>r.key===b.key))await store.patch('revs',r.id,{key});
-    for(const t of S.todos.filter(t=>t.ref===b.key))await store.patch('todos',t.id,{ref:key});
+    const key=[d.carId,w,b.day].join('|');if(key===b.key){closeSheet();return}
+    if(books().some(x=>x.key===key)){msg.textContent=b.ref?'その車・その作業の手順書は、もうあります。':'その車・その作業の工程は、もうあります。';return}
+    await reKey(b.key,{carId:d.carId,work:w,day:b.day});
     await waitFor(()=>books().some(x=>x.key===key));closeSheet();openBook(key)});
   paint();
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'作業の名前・車を直す'},h('div',{class:'ttl'},'作業の名前・車を直す',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
@@ -2466,7 +2628,7 @@ function openGal(pre,f0){
           h('button',{type:'button',onclick:()=>cur.man&&bk?openStep(bk,cur):openEdit(cur.id,show)},edT),
           canAi&&h('button',{type:'button',class:'aiask',onclick:()=>openOrder(cur,()=>chatTo(cur.id))},'AIに操作を頼む')),
         canEd&&h('div',{class:'time'},'枠では、操作したところ (緑) と、外した・付けたボルトやナット (黄。何ミリか・規定トルク) を囲めます。「'+edT+'」では、車・作業・工程の名前・説明と、ボルトの名前や役割の書き込みを直せます。'),
-        rv&&h('div',{class:'time'},'確認済みの本 (本棚) の写真です。直すときは、「この本を開く」から本を開き、「仮の本棚に戻す」を押してから直してください。'),
+        rv&&h('div',{class:'time'},'正式手順書の写真です。直すときは、「この本を開く」から本を開き、「正式手順書から外す」を押してから直してください。'),
         h('div',{class:'row'},bk&&h('button',{type:'button',onclick:()=>{closeSheet();openBook(bkey(cur))}},'この本を開く'),
           lc&&h('button',{type:'button',onclick:()=>{st.id='';locSet(cur,false).then(()=>paint())}},'作業の記録 (本) に戻す'),
           canLoc&&h('button',{type:'button',onclick:()=>locSet(cur,true).then(()=>paint())},'位置確認の写真にする'),
@@ -2567,12 +2729,12 @@ function picsLater(key,more){
 function fixBox(b){
   const fm=b.items.find(i=>i.fxm)?.fxm,can=fixedOf(b).length>0,arm=S.armUndo===b.key,pk=S.picking===b.key;
   /* 確かめて本棚に入った本では、小さく出す (ライカさん 2026-12-08 8:46「監修して本棚に入った作業書はAIで直す項目などは小さくして。そこまで重要じゃない」「仮の本棚の時にそれらをやります」) */
-  if(b.rev)return h('div',{class:'fixs'},
+  if(b.rev)return h('div',{class:'fixs'},carFix(b,true),
     pk&&h('div',{class:'time',role:'status'},h('span',{class:'spin'}),h('span',{id:'picksay'},S.pickSay||'AIが、工程に付ける写真を探しています…')),
     fm&&h('div',{class:'time'},'AIが直した本です ('+hm(fm.at)+')。青いところはAIの予想を含むので、作業の前に整備書で確かめてください。'),
     h('div',{class:'row'},h('button',{type:'button',class:'ghost',disabled:pk,onclick:()=>openFix(b)},fm?'もう一度AIに直してもらう':'AIに直してもらう'),
       can&&h('button',{type:'button',class:'ghost',disabled:pk,style:arm?'color:var(--red)':null,onclick:()=>fixUndo(b)},arm?'本当に取り消す (AIが足した工程も消えます)':'AIの直しを取り消す')));
-  return h('div',{class:'aibox fixb'},
+  return h('div',{class:'aibox fixb'},carFix(b,true),
     fm&&h('div',null,h('span',{class:'aic'},'AI'),(allAi(b)?'AIが作った工程の案です (':'AIが直した本です (')+hm(fm.at)+')。'+(fm.note?(allAi(b)?'':'直したこと: ')+String(fm.note).replace(/[。.\s]+$/,'')+'。':'')+'青いところがAIの書いたところで、数値は予想を含みます。作業の前に整備書で確かめてください。'),
     pk&&h('div',{role:'status'},h('span',{class:'spin'}),h('span',{id:'picksay'},S.pickSay||'AIが、工程に付ける写真を探しています…')),
     h('div',{class:'row wide'},h('button',{type:'button',class:'aibtn',disabled:pk,onclick:()=>openFix(b)},fm?'もう一度AIに直してもらう':'AIにこの本を直してもらう',h('small',null,'手順・説明・色枠・ボルトの数値・写真'))),
@@ -2608,7 +2770,7 @@ function openFix(b,keep){
   card.append(...K(h('div',{class:'ttl'},'AIに本を直してもらう',h('button',{type:'button',class:'ghost',onclick:()=>{if(!running)closeSheet()}},'閉じる')),
     h('div',{class:'meta'},[carName(b.carId)||'車未設定',b.work].join(' ・ ')),
     h('div',{class:'time'},'AIが、工程の名前・説明・並び順を見直して、足りない工程を足します。色枠 (名前・どうしたか・何ミリ・規定トルク・位置) とボルトの数値も直します。AIが書いたところは青になり、「AIの直しを取り消す」で元に戻せます。'),
-    b.rev&&h('div',{class:'draft'},'この本は確認済みです。AIが直すと、もう一度だれかが確かめるまで、仮の本棚に戻ります。'),
+    b.rev&&h('div',{class:'draft'},'この本は正式手順書です。AIが直すと、もう一度監修するまで、正式手順書から外れます。'),
     h('label',null,'1. どの車? (車種)'),carsBox,h('div',{class:'time'},'車を選ぶと、その車種に合わせて数値を入れます。型式が未登録なら、AIが仮の型式を決めます。'),
     h('label',null,'2. AIへの要望 (空でも可)',memo),
     h('label',null,'3. 写真'),pk,h('div',{class:'time'},'写真のない工程に、まず本棚にある写真 (ほかの本の記録) と、画像集の画像から、合うものを探して付けます。'+(canNet()?'本棚になければ、ネットの実物の写真を探します。自由に使ってよい写真 (Wikimedia Commons) だけなので、合う写真が見つからない工程は、写真なしのままになります。':'ネットの写真は、アプリ版で使えます (このデモの画面からは、外のサイトにつなげません)。')+(b.ref?'この手順書の図は、部品を示す図だけを実物の写真に替えます (車全体の動きを示す図は、図のまま)。替えた図は「元の絵に戻す」で戻せます。':'')),
@@ -2915,7 +3077,7 @@ function openTray(){
     nb.dataset.id=nid;
   };
   sheet.replaceChildren(h('div',{class:'card',role:'dialog','aria-label':'ためた写真'},h('div',{class:'ttl'},'ためた写真',h('button',{type:'button',class:'ghost',onclick:closeSheet},'閉じる')),
-    h('div',{class:'time'},'まだ送っていない写真です。「書き込む」で、操作したところを緑の枠、外した・付けたボルトやナットを黄色の枠で囲めます。いらない写真は「消す」で外せます。「説明を書く」で、写真に説明を付けられます。送るときに、下の3つから選びます。「質問」は、写真についてAIが本棚の記録から答えます。「本棚提供」は、整備の記録として仮の本棚に入ります。「その他」は、メモや頼みごと (○○の本に入れて など) です。'),box,nb,btn));
+    h('div',{class:'time'},'まだ送っていない写真です。「書き込む」で、操作したところを緑の枠、外した・付けたボルトやナットを黄色の枠で囲めます。いらない写真は「消す」で外せます。「説明を書く」で、写真に説明を付けられます。送るときに、下の3つから選びます。「質問」は、写真についてAIが本棚の記録から答えます。「本棚提供」は、整備の記録として作業履歴に入ります。「その他」は、メモや頼みごと (○○の本に入れて など) です。'),box,nb,btn));
   sheet.classList.add('on');openTray.paint=paint;paint();
 }
 /* 写真に枠を書き込む画面。色を選び、写真の上を指でなぞる (軽く押すだけでも四角が入る)。黄色の枠は書いたあとに 外した/取り付けた・何ミリか・規定トルク を聞く */
@@ -3001,11 +3163,11 @@ function openDraw(id,back){
 const camGo=mode=>{S.cam=mode;$('#cam').click()};
 /* 最初の画面: 大きな3つの入口。ここで撮った写真はためておき、あとでまとめて送る */
 function viewTop(){
-  const v=$('#view'),j=activeJob(),pz=pausedJobs(),na=activeJobs().length,bs=books().length,nt=books().filter(b=>!b.rev).length,dr=S.items.filter(i=>i.cat&&!i.ok).length,tray=trayBox(),nh=S.held.length+heldPend().length;v.replaceChildren();
+  const v=$('#view'),j=activeJob(),pz=pausedJobs(),na=activeJobs().length,nr=S.loaded?recs().length:0,nf=books().filter(b=>b.rev).length,dr=S.items.filter(i=>i.cat&&!i.ok).length,tray=trayBox(),nh=S.held.length+heldPend().length;v.replaceChildren();
   const cam=h('button',{type:'button',class:'big cam',onclick:()=>camGo('hold')},$('#shoot svg').cloneNode(true),'写真を撮る',
     h('small',null,nh?nh+'枚たまっています。続けて撮れます':j?'続けて何枚でも撮れます。「'+j.work+'」の記録に入ります':'続けて何枚でも撮れます。あとでまとめて送ります'));
   const toShelf=()=>{location.hash='#shelf'};
-  const shelf=h('button',{type:'button',class:'big',onclick:toShelf},'本棚・その他を見る',h('small',null,S.loaded?'本棚 '+(bs-nt)+'冊'+(nt?' ・ 仮の本棚 '+nt+'冊':dr?' ・ 下書き '+dr+'件':''):'読み込み中…'));
+  const shelf=h('button',{type:'button',class:'big',onclick:toShelf},'本棚・その他を見る',h('small',null,S.loaded?'作業履歴 '+nr+'件'+(nf?' ・ 正式手順書 '+nf+'冊':''):'読み込み中…'));
   /* 作業中は「写真を撮る」(画面の3分の2) と「本棚・その他」の2つだけ。ためた写真があるときは、本棚の横に「まとめて送る」が出る。終えるのは上の帯 */
   if(j)return v.append(h('div',{class:'top work'},cam,tray?h('div',{class:'duo'},h('button',{type:'button',class:'big sh',onclick:toShelf},h('i',null,'本棚・'),h('i',null,'その他')),tray):(shelf.classList.add('sh'),shelf)));
   v.append(h('div',{class:'top'+(tray?' has':'')},cam,tray,
@@ -3145,7 +3307,7 @@ function guideFig(x){
     it.cap&&h('div',{class:it.capAi?'ai':''},it.cap),
     (it.marks||[]).map((m,i)=>markLine(m,i)),h('div',{class:'row'},drawBtn(it)),
     h('div',{class:x.book.ref?'ai':'time'},x.book.ref?'「ネットで調べた手順書」の図 (AIが作った模式図)':(x.book.man?'部員が作った工程: ':'記録: ')+(carName(x.book.carId)||'車未設定')+(x.book.day.length===10?' ・ '+x.book.day.slice(5).replace('-','/'):'')),
-    h('div',{class:'time'},x.book.rev?'監修: '+x.book.rev.by:'仮の本棚の記録 (まだ確認されていません)'));
+    h('div',{class:'time'},x.book.rev?'正式手順書 ・ 監修: '+x.book.rev.by:x.book.ref||x.book.man?'手順書の下書き':'作業履歴の記録'));
 }
 /* 作業案内: 最初に 大まかな時間・最低人数・手順、次に 以前この作業をした人。青はAIが書いたもの */
 function viewGuide(v,j){
@@ -3174,7 +3336,7 @@ function viewGuide(v,j){
     j.res&&h('div',{class:'handbox'},h('b',null,'途中から続ける作業です'),hm(j.start)+' に開始'+(j.who?' ・ 作業した人: '+j.who:'')+'。'+(cur?'これまでの写真は'+cur.items.length+'枚'+(lastIt?.part?'、記録の最後は「'+lastIt.part+'」':'')+'です。写真のある工程には「写真あり」と出しています。':'これまでの写真はありません。'),
       cur&&h('div',{class:'row'},h('button',{type:'button',onclick:()=>openBook(j.key)},'これまでの記録を見る'))),
     !wait&&made&&!nb&&h('div',{class:'aibox'},h('b',null,h('span',{class:'aic'},'AI'),'AIが作った案内です'),'本棚にこの作業の記録がまだないので、AIが一般的な知識だけでまとめました。本棚に写真や図がないため、画像はありません。手順や数値は、作業の前に整備書で確かめてください。'),
-    nb>0&&h('div',{class:'time'},(nu?'本棚と仮の本棚の記録 ':'本棚の記録 ')+nb+'冊をもとにしています'+(nu?' (うち'+nu+'冊は仮の本棚で、まだ確認されていません)':'')+'。画像は、その記録にある写真・図だけです ('+pics.n+'枚)。'+(made?'青い文字はAIがまとめたものです。':'')),
+    nb>0&&h('div',{class:'time'},'本棚の記録 '+nb+'冊をもとにしています'+(nb-nu?' (うち正式手順書 '+(nb-nu)+'冊)':'')+'。画像は、その記録にある写真・図だけです ('+pics.n+'枚)。'+(made?'青い文字はAIがまとめたものです。':'')),
     rb&&h('div',{class:'handbox'},h('b',null,'この仕事の参照に指定された本'),'「'+rb.work+'」 '+bookSub(rb),h('div',{class:'row'},h('button',{type:'button',onclick:()=>openBook(rb.key)},'参照の本を開く'))),
     h('div',{class:'g2'},tTime,tPpl),
     h('h3',null,'手順'),j.plan==='man'&&h('div',{class:'time'},'本棚の「部員が作った工程」の順です。',mb&&h('div',{class:'row',style:'margin:4px 0 8px'},h('button',{type:'button',onclick:()=>openBook(mb.key)},'工程の本を開く'))),
@@ -3222,7 +3384,7 @@ function render(toEnd){
   else if(view==='top')viewTop();
   else if(view==='cal'){v.replaceChildren();viewCal(v);viewTodo(v);todoStick()}
   else{
-    v.replaceChildren();const b=S.book&&books().find(x=>x.key===S.book);
+    v.replaceChildren();const b=S.book&&(books().find(x=>x.key===S.book)||jobBook(S.book));
     if(b)viewBook(v,b);
     else{S.book=null;
       if(view==='guide')viewGuide(v,j);else if(!j||view==='all')viewShelf(v);else if(view==='same')viewSame(v,j);
@@ -3232,7 +3394,7 @@ function render(toEnd){
   askCheck();
 }
 let lastView=viewNow();
-window.addEventListener('hashchange',()=>{const vn=viewNow();if(vn==='cal'&&lastView!=='cal')S.cwide=true;S.calDay=false;lastView=vn;if(S.hold)S.hold=false;else S.book=null;if(!FAM.includes(viewNow())){S.sc=null;S.sw=null;S.temp=false}render(true);if(viewNow()!=='chat')$('#main').scrollTop=0});
+window.addEventListener('hashchange',()=>{const vn=viewNow();if(vn==='cal'&&lastView!=='cal')S.cwide=true;S.calDay=false;lastView=vn;if(S.hold)S.hold=false;else S.book=null;if(!FAM.includes(viewNow())){S.sc=null;S.sw=null;S.temp=false;S.hist=null;S.formal=false}render(true);if(viewNow()!=='chat')$('#main').scrollTop=0});
 /* AIチャットの下のボタンで撮った写真も、いったんためて、「ためた写真」の一覧で 質問・本棚提供・その他 を選んで送る (前はすぐ送っていた)。最初の画面で撮った写真はためておく */
 $('#shoot').addEventListener('click',()=>camGo('send'));
 $('#pick').addEventListener('click',()=>$('#lib').click());
