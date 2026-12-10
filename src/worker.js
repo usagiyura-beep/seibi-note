@@ -12,7 +12,7 @@ import REF from "../seed/ref.json";
 import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-10.24";
+const VERSION = "2026-12-10.25";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -347,6 +347,14 @@ export class Room extends DurableObject {
       const d = new Date(t.due + "T00:00:00Z"); if (isNaN(d)) continue;
       const day = x => x.toISOString().slice(0, 10).replace(/-/g, "");
       ev("todo-" + t.id, ["DTSTART;VALUE=DATE:" + day(d), "DTEND;VALUE=DATE:" + day(new Date(d.getTime() + 864e5)), "SUMMARY:" + esc("期日: " + nm(t)), "DESCRIPTION:" + esc((t.note ? t.note + "\n" : "") + "整備ノートの順位表の仕事の期日です。"), "TRANSP:TRANSPARENT"]);
+    }
+    /* 走行会・大会の枠 (みんなに共有。終日の予定として、始まりの日から終わりの日まで) */
+    for (const e of rows("events/%")) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(e.from || "")) continue;
+      const to = /^\d{4}-\d\d-\d\d$/.test(e.to || "") && e.to >= e.from ? e.to : e.from, d0 = new Date(e.from + "T00:00:00Z"), d1 = new Date(to + "T00:00:00Z");
+      if (isNaN(d0) || isNaN(d1) || d1.getTime() < now - 180 * 864e5) continue;
+      const day = x => x.toISOString().slice(0, 10).replace(/-/g, "");
+      ev("event-" + e.id, ["DTSTART;VALUE=DATE:" + day(d0), "DTEND;VALUE=DATE:" + day(new Date(d1.getTime() + 864e5)), "SUMMARY:" + esc((e.kind || "走行会") + (e.name ? ": " + e.name : "")), "DESCRIPTION:" + esc((e.note ? e.note + "\n" : "") + "整備ノートのカレンダーの走行会・大会の枠です (部員みんなに共有)。"), "TRANSP:TRANSPARENT"]);
     }
     for (const p of rows("plans/%")) {
       const at = Number(p.at) || 0; if (String(p.by || "") !== uid || !at || at < now - 60 * 864e5) continue;
