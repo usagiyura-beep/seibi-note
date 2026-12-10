@@ -12,7 +12,7 @@ import REF from "../seed/ref.json";
 import CARS from "../seed/cars.json";
 import BUILD from "./build.json";
 
-const VERSION = "2026-12-10.26";
+const VERSION = "2026-12-10.27";
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const PHOTO_ID = /^(\d{6})-[A-Za-z0-9_-]{22}$/;
 const MAX_PHOTO = 1500000, MAX_DOC = 200000;
@@ -32,7 +32,7 @@ async function allowed(req, env, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
     try {
       if (p.startsWith("/_blob/")) {
@@ -56,11 +56,11 @@ export default {
         if (!m) return json({ error: "id" }, 400);
         return room(env, "ph:" + m[1]).fetch(new Request(url.origin + "/photo/del?id=" + id, { method: "POST" }));
       }
-      if (p === "/api/ai" && req.method === "POST") return ai(req, env, url);
+      if (p === "/api/ai" && req.method === "POST") return ai(req, env, url, ctx);
       if (p === "/api/ai/check" && req.method === "GET") return aiCheck(env);
       if (p === "/api/seed/ref" && req.method === "GET") return seedRef(env, url);
       if (p === "/api/seed/cars" && req.method === "GET") return seedCars(env, url);
-      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/prefs", "/api/push/test", "/api/cal/link"].includes(p)) return room(env, "main").fetch(req);
+      if (["/api/sync", "/api/write", "/api/ws", "/api/export", "/api/ai/stats", "/api/push/key", "/api/push/sub", "/api/push/job", "/api/push/prefs", "/api/push/test", "/api/cal/link"].includes(p)) return room(env, "main").fetch(req);
       return json({ error: "not-found" }, 404);
     } catch (e) {
       return json({ error: "server", detail: String(e?.message || e).slice(0, 200) }, 500);
@@ -87,19 +87,48 @@ async function models(env) {
   if (names.length) MODELS_AT = Date.now();
   return MODELS;
 }
-async function ai(req, env, url) {
+/* 考える深さ (ライカさん 2026-12-10 12:16「少しチャットのAIの返答が遅いのは改善できない？」):
+   Gemini 3 の Flash は、何も指定しないと thinkingLevel が medium (3 Flash は high) で、答えまでに時間がかかる。
+   画面が think=low を付けた依頼 (チャットの仕分け・答え・書き込み・操作の提案など) は、Flash を low、Flash-Lite を minimal にする。
+   think=auto (作業案内・作業のまとめ・本を直す・整理) は、モデルの決まりのまま。Gemini 2.5 Flash は thinkingBudget 0。
+   依頼文は画面 (app.js) が {"generationConfig":{"responseMimeType":"application/json"},"contents":...} の順で作る。先頭の generationConfig だけを差しかえ、
+   大きい本文 (写真) は読み直さない (無料の枠は CPU 時間が短いため)。形がちがう (古い画面) ときは、そのまま送る。
+   Google に断られた (400) ときは、考える深さを付けずに同じモデルでもう一度送る。
+   かかった時間は、内容を入れずに数字だけ保存し (Room の kv の aistats、新しい80件)、GET /api/ai/stats で見られる。 */
+const GC_HEAD = '{"generationConfig":{"responseMimeType":"application/json"}';
+const thinkFor = (name, lv) => {
+  if (lv !== "low") return null;
+  if (ver(name) >= 3) return { thinkingLevel: /flash-lite/.test(name) ? "minimal" : "low" };
+  if (/^gemini-2\.5-flash$/.test(name)) return { thinkingBudget: 0 };
+  return null;
+};
+async function ai(req, env, url, ctx) {
   if (!env.GEMINI_API_KEY) return json({ error: "no-ai" }, 503);
-  const body = await req.arrayBuffer();
+  const body = new Uint8Array(await req.arrayBuffer());
   if (body.byteLength > 6000000) return json({ error: "too-large" }, 413);
-  const m = await models(env), quick = url.searchParams.get("tier") === "quick";
+  const m = await models(env), quick = url.searchParams.get("tier") === "quick", lv = url.searchParams.get("think") === "low" ? "low" : "auto";
+  const tag = (/^[a-z]{1,12}$/.exec(url.searchParams.get("tag") || "") || [""])[0], nimg = Math.min(20, Number(url.searchParams.get("n")) || 0);
+  const head = new TextDecoder().decode(body.subarray(0, GC_HEAD.length)) === GC_HEAD;
+  const pack = cfg => new Blob([GC_HEAD.slice(0, -1) + ',"thinkingConfig":' + JSON.stringify(cfg) + "}", body.subarray(GC_HEAD.length)]);
+  const call = (name, b) => fetch((env.GEMINI_BASE || GEM) + "/models/" + name + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: b });
   const order = [...new Set([env.GEMINI_MODEL, ...(quick ? [m.lite[0], m.flash[0], m.lite[1]] : [m.flash[0], m.flash[1], m.lite[0]])].filter(Boolean))];
+  const t0 = Date.now(), tries = [];
+  const log = e => { const p = room(env, "main").fetch(new Request(url.origin + "/ai/log", { method: "POST", body: JSON.stringify({ t: t0, tag, tier: quick ? "quick" : "default", think: lv, ms: Date.now() - t0, tries, kb: Math.round(body.byteLength / 1024), n: nimg, ...e }) })).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(p); };
   let last = 0, detail = "";
   for (const name of order) {
-    const r = await fetch((env.GEMINI_BASE || GEM) + "/models/" + name + ":generateContent", { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body });
-    if (r.ok) return new Response(r.body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-seibi-model": name } });
+    const cfg = head ? thinkFor(name, lv) : null;
+    let s = Date.now(), r = await call(name, cfg ? pack(cfg) : body), th = cfg ? (cfg.thinkingLevel || "b" + cfg.thinkingBudget) : "";
+    if (r.status === 400 && cfg) { tries.push([name, 400, Date.now() - s, th]); s = Date.now(); th = ""; r = await call(name, body); }
+    tries.push([name, r.status, Date.now() - s, th]);
+    if (r.ok) {
+      const text = await r.text(), num = k => Number((new RegExp('"' + k + '"\\s*:\\s*(\\d+)').exec(text) || [])[1] || 0);
+      log({ ok: 1, model: name, in: num("promptTokenCount"), out: num("candidatesTokenCount"), th: num("thoughtsTokenCount") });
+      return new Response(text, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-seibi-model": name, "x-seibi-ms": String(Date.now() - t0) } });
+    }
     last = r.status; detail = (await r.text()).slice(0, 300);
     if (![429, 404, 403, 500, 503].includes(r.status)) break;
   }
+  log({ ok: 0, st: last });
   return json({ error: last === 429 ? "rate" : "ai", status: last, detail }, last === 429 ? 429 : 502);
 }
 
@@ -200,6 +229,14 @@ export class Room extends DurableObject {
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     if (p === "/api/sync") return json(this.sync(Number(url.searchParams.get("since")) || 0, url.searchParams.get("epoch") || ""));
+    /* AIの返答にかかった時間 (数字だけ。依頼の中身・名前は入れない)。新しい80件を残す */
+    if (p === "/ai/log" && req.method === "POST") {
+      let a = []; try { a = JSON.parse(this.kv("aistats") || "[]"); } catch {}
+      try { a.push(await req.json()); } catch {}
+      this.kv("aistats", JSON.stringify(a.slice(-80)));
+      return json({ ok: true });
+    }
+    if (p === "/api/ai/stats" && req.method === "GET") { let a = []; try { a = JSON.parse(this.kv("aistats") || "[]"); } catch {} return json({ v: VERSION, list: a }); }
     if (p === "/api/export") return json(this.sync(0, ""));
     if (p === "/api/cal/link" && req.method === "POST") {
       const b = await req.json().catch(() => ({})), uid = String(b?.uid || "").slice(0, 80);

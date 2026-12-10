@@ -104,10 +104,13 @@ const sample = {
   json: async (prompt, opt = {}) => {
     const parts = [{ text: String(prompt) }];
     for (const im of opt.images || []) parts.push({ inlineData: { mimeType: im.type || "image/jpeg", data: await b64(im) } });
-    const body = JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } });
+    /* generationConfig を先頭に置く (サーバーが、写真の入った本文を読み直さずに「考える深さ」を足せるように)。
+       think: チャットの仕分け・答えなどは low (速く)。作業案内・まとめ・本を直すなど、じっくり考えてほしいものは画面が think:'more' を付ける。tag は時間の記録の見出しだけ */
+    const body = '{"generationConfig":{"responseMimeType":"application/json"},"contents":' + JSON.stringify([{ role: "user", parts }]) + "}";
+    const qs = "ai?tier=" + (opt.modelTier === "quick" ? "quick" : "default") + "&think=" + (opt.think === "more" ? "auto" : "low") + "&n=" + (opt.images || []).length + (/^[a-z]{1,12}$/.test(opt.tag || "") ? "&tag=" + opt.tag : "");
     let r;
     for (let i = 0; i < 3; i++) {
-      r = await api("ai?tier=" + (opt.modelTier === "quick" ? "quick" : "default"), { method: "POST", headers: { "content-type": "application/json" }, body });
+      r = await api(qs, { method: "POST", headers: { "content-type": "application/json" }, body });
       if (r.status !== 429 && r.status !== 503) break;
       if (i < 2) await wait(5000 * (i + 1));
     }
